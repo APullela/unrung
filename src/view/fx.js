@@ -27,6 +27,6 @@ export function ambient(r, world, cam, t, k = 1) {
     else if (world === 3) { vy = 1.3 + r1 * 1.6; vx = .5 * Math.sin(t * .6 + i); s = .035 + r2 * .04; c = [4.5, 1.5, .25]; al = tw; sh = 1; }
     else if (world === 4) { vx = .1; vy = .25 * (i % 2 ? 1 : -1); s = .04 + r2 * .05; c = i % 4 ? [1.3, 1, 2.4] : [2.4, 1.8, .9]; al = tw; }
     else { vx = 0; vy = -.02; sh = 5; s = .035 + r2 * .05; c = [.9, 1, 1.25]; al = .75; }
-    const wrap = (v, o, S) => ((v - o) % S + S * 1.5) % S - S / 2 + o; const x = wrap(r1 * W + t * vx + Math.sin(t * .5 + i) * .4 * (world === 5 ? .05 : 1), cx, W), y = wrap(r2 * H + t * vy, cy, H), z = -14 + r3 * D; r.part(x, y, z, s, c[0], c[1], c[2], al, rot, sh, as);
+    const wrap = (v, o, S) => ((v - o) % S + S * 1.5) % S - S / 2 + o; const x = wrap(r1 * W + t * vx + Math.sin(t * .5 + i) * .4 * (world === 5 ? .05 : 1), cx, W), y = wrap(r2 * H + t * vy, cy, H), z = -14 + r3 * D; r.part(x, y, z, s, c[0], c[1], c[2], al, rot, sh + .3, as);
   }
 }

@@ -17,7 +17,7 @@ import { clamp, damp, lerp, smooth, M } from './core/math.js';
 const $ = s => document.querySelector(s), dev = new URLSearchParams(location.search).has('dev');
 const G = window.UNRUNG = { ready: false, save }; let r, input, ui, audio, dir, scene = 'boot', sim, view, map, rec, acc = 0, last = 0, paused = false, busy = false, lead = null, listenT = 0, restored = 0;
 
-function applyOpt(k) { const o = save.opts; if (k === 'quality' || !k) { const q = o.quality === 'auto' ? G.autoQ || 'high' : o.quality; r.dyn = 1; if (r.qname !== q) { r.setQuality(q); lead = null; if (view) view.mapDirty = 1; if (r.stage) { const s = r.stage; r.stage = null; void s; } } } for (const v of ['master', 'music', 'sfx']) audio.setVol(v, o[v]); if (view) { view.noShake = !o.shake; view.hushAmt = o.hush ? 1 : 0; } }
+function applyOpt(k) { const o = save.opts; if (k === 'quality' || !k) { const q = o.quality === 'auto' ? G.autoQ || 'high' : o.quality; r.dyn = 1; if (r.qname !== q) { r.setQuality(q); lead = null; if (view) view.mapDirty = 1; if (r.stage) { const s = r.stage; r.stage = null; void s; } } } for (const v of ['master', 'music', 'sfx']) audio.setVol(v, o[v]); r.calm = !o.shake; if (view) { view.noShake = !o.shake; view.hushAmt = o.hush ? 1 : 0; } }
 async function go(f) { if (busy) return; busy = true; await ui.veil(true); try { await f(); } finally { await ui.veil(false); busy = false; } }
 
 // ---- title: the camera visits each world in turn; its bell rings and the colour comes back ----
@@ -29,6 +29,7 @@ function dropTitle() { for (const k in L.st) { L.st[k].free(); delete L.st[k]; }
 function titleFrame(dt) {
   L.t += dt; const len = L.w === 1 ? 14 : 9; if (L.t > len) { L.w = L.w % 5 + 1; L.t = 0; L.rung = 0; } const w = L.w, t = L.t, s = lstage(w); let cam;
   if (w === 1) cam = { pos: [31.2 + t * .09, 14.1, 7.8 - t * .05], look: [32.4 + t * .05, 14, -2], fov: .66, focus: [33.4, 13, 0] }; else cam = { pos: [31 + t * .28, 14.6, 12.6 - t * .16], look: [31.4 + t * .2, 14.6, 0], fov: .68 };
+  if (innerWidth < innerHeight) { const x = w === 1 ? 34.6 : 34; cam.pos = [x, 15.4, 10]; cam.look = [x, 14.6, 0]; cam.fov = .8; }
   if (!L.rung) s.cols = []; if (!L.rung && t > (w === 1 ? 2.6 : 1.4)) { L.rung = 1; s.cols.push({ x: w === 1 ? 40 : 35, y: 15, r: 0, to: 150, v: w === 1 ? 9 : 17 }); if (w > 1) { s.shocks.push({ x: 35, y: 15.6, r: 0, k: 1, s: 12 }); audio.c && audio.bell(146.8 * [1, 1.125, 1.25, 1.333, 1.5][w - 1], audio.c.currentTime, .16, 4); } }
   if (w === 1) { s.pim.update(dt, { x: 34.6, y: 12.5, vx: 0, vy: 0, g: 1, face: 1, yaw: .35, anim: 'sit' }); s.pim.draw(r, { scale: 1.12 }); s.ditto.update(dt, 35.9 + Math.sin(t * .5) * .6, 13.8); s.ditto.draw(r); }
   else { const q = t - 1.4; s.bell(35, 12, -1.4, L.rung ? Math.sin(q * 2.6) * .4 * Math.exp(-q * .13) : 0, L.rung ? clamp(1 - q) : 1, 1, L.rung ? 1.6 : .5); s.pim.update(dt, { x: 32.4, y: 12.52, vx: 0, vy: 0, g: 1, face: 1, yaw: .6, anim: q > 0 && q < 3 ? 'arms' : 'look' }); s.pim.draw(r); s.ditto.update(dt, 31.4, 14); s.ditto.draw(r); if (w === 4) for (let k = 0; k < 2; k++) s.D('moon', M.trs(29 + k * 13, 18.5 + Math.sin(t + k) * .4, -3, .3, t * .2, 0, 1.1)); }

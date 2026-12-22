@@ -1,7 +1,7 @@
 // Mesh builder. Every model in the game is assembled from these primitives; there are no asset files.
 import { M, noise2, hash2, clamp, TAU } from '../core/math.js';
 // Material ids understood by the surface shader
-export const MT = { PLAIN: 0, ROCK: 1, BRONZE: 2, LEAF: 3, CRYSTAL: 4, CLOTH: 6, ICE: 7, WOOD: 8, FLAME: 9 };
+export const MT = { PLAIN: 0, ROCK: 1, BRONZE: 2, LEAF: 3, CRYSTAL: 4, CLOTH: 6, ICE: 7, WOOD: 8, FLAME: 9, TERRAIN: 10 };
 
 export class Geo {
   constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.i = []; this.col = [1, 1, 1, 0]; this.mat = [.7, 0, 0, 0]; this.x = null; this.sway = null; }

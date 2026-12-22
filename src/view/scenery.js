@@ -9,11 +9,12 @@ export function pathHeight(path, w) { // smoothed ground height along x
   const s = new Float32Array(n); for (let x = 0; x < n; x++) { let t = 0, c = 0; for (let i = -16; i <= 16; i += 2) { t += a[clamp(x + i, 0, n - 1)]; c++; } s[x] = t / c; } return x => { const q = clamp(x, 0, n - 1.001), i = Math.floor(q); return lerp(s[i], s[Math.min(n - 1, i + 1)], q - i); };
 }
 function landscape(world, H, x0, x1) {
-  const zs = [-5, -6, -7.2, -8.4, -9.5, -12.5, -16, -20, -25, -31, -38, -46, -56, -68, -84, -104, -130], nx = Math.ceil((x1 - x0) / 1.6), g = new Geo().color('#ffffff').material(MT.ROCK, .92), amp = { 1: 1, 2: .55, 3: .8, 5: .95 }[world] || 1;
+  const zs = [-5, -6, -7.2, -8.4, -9.5, -12.5, -16, -20, -25, -31, -38, -46, -56, -68, -84, -104, -130], nx = Math.ceil((x1 - x0) / 1.6), g = new Geo().color('#ffffff').material(MT.TERRAIN, .92), amp = { 1: 1, 2: .55, 3: .8, 5: .95 }[world] || 1;
   const Y = (x, z) => { const d = -z, valley = smooth(4, 16, d), far = smooth(34, 110, d); return H(x) - 3.4 - valley * 2.2 + (fbm(x * .07 + 3, z * .09, 4) - .5) * (5 + valley * 5) * amp - 26 * smooth(8.5, 5, d) + far * (fbm(x * .022 + 9, z * .02, 5) - .22) * 62 * amp; };
   return { geo: g.grid(nx, zs.length - 1, Object.assign((u, v) => { const f = v * (zs.length - 1), i = clamp(Math.floor(f), 0, zs.length - 2), z = lerp(zs[i], zs[i + 1], f - i), x = lerp(x0, x1, u); return [x, Y(x, z), z]; }, {})).build(), Y };
 }
-function caveWall(x0, x1, y0, y1, seed) { const g = new Geo().color('#cfcfcf').material(MT.ROCK, .95), w = x1 - x0, h = y1 - y0; g.grid(Math.ceil(w / 1.2), Math.ceil(h / 1.2), (u, v) => { const x = x0 + u * w, y = y0 + v * h; return [x, y, -6.2 + (fbm(x * .22 + seed, y * .25, 4) - .5) * 3.4]; }); return g.build(); }
+// The ends of a cave wall curl away into the distance, so a cave opens like a mouth instead of a cut edge.
+function caveWall(x0, x1, y0, y1, seed) { const g = new Geo().color('#cfcfcf').material(MT.TERRAIN, .95), w = x1 - x0, h = y1 - y0; g.grid(Math.ceil(w / 1.2), Math.ceil(h / 1.2), (u, v) => { const y = y0 + v * h, e = Math.max(0, 1 - Math.min(u, 1 - u) * w / 4.5), x = x0 + u * w + (u < .5 ? 1 : -1) * e * (fbm(y * .3 + seed, u * 3, 3) - .2) * 4.5; return [x, y, -6.2 + (fbm(x * .22 + seed, y * .25, 4) - .5) * 3.4 - e * e * 13]; }); return g.build(); }
 
 export function buildScenery(r, world, o) {
   const { path, w, caves = [], terrain, seed = 1 } = o, R = rng(seed * 97 + world), H = pathHeight(path, w), out = [], bags = {}, own = []; const x0 = -70, x1 = w + 70;
