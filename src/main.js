@@ -12,6 +12,7 @@ import { Director } from './cine/director.js';
 import { echoLevel } from './levels/echo.js';
 import { encode, decode, nameOf, MIN } from './levels/song.js';
 import { Voice } from './audio/voice.js';
+import { Pace } from './core/pace.js';
 import { SingView } from './view/singView.js';
 import { PealView } from './view/pealView.js';
 import { CINE_AFTER } from './cine/scenes.js';
@@ -21,7 +22,7 @@ import { clamp, damp, lerp, smooth, M } from './core/math.js';
 const $ = s => document.querySelector(s), dev = new URLSearchParams(location.search).has('dev');
 const G = window.UNRUNG = { ready: false, save }; const voice = G.voice = new Voice(); let r, input, ui, audio, dir, scene = 'boot', sim, view, map, sing, rec, acc = 0, last = 0, paused = false, busy = false, lead = null, listenT = 0, restored = 0, peal = null, held = 0;
 
-function applyOpt(k) { const o = save.opts; if (k === 'quality' || !k) { const q = o.quality === 'auto' ? G.autoQ || 'high' : o.quality; r.dyn = 1; if (r.qname !== q) { r.setQuality(q); lead = null; if (view) view.mapDirty = 1; if (r.stage) { const s = r.stage; r.stage = null; void s; } } } for (const v of ['master', 'music', 'sfx']) audio.setVol(v, o[v]); r.calm = !o.shake; if (view) { view.noShake = !o.shake; view.hushAmt = o.hush ? 1 : 0; } if (k === 'hum' && scene === 'play') humAlong(); }
+function applyOpt(k) { const o = save.opts; if (k === 'quality' || !k) { const q = o.quality === 'auto' ? G.autoQ || (matchMedia('(pointer:coarse)').matches ? 'medium' : 'high') : o.quality; r.dyn = 1; if (r.qname !== q) { r.setQuality(q); lead = null; if (view) view.mapDirty = 1; if (r.stage) { const s = r.stage; r.stage = null; void s; } } } for (const v of ['master', 'music', 'sfx']) audio.setVol(v, o[v]); r.calm = !o.shake; if (view) { view.noShake = !o.shake; view.hushAmt = o.hush ? 1 : 0; } if (k === 'hum' && scene === 'play') humAlong(); }
 async function go(f) { if (busy) return; busy = true; await ui.veil(true); try { await f(); } finally { await ui.veil(false); busy = false; } }
 
 // ---- title: the camera visits each world in turn; its bell rings and the colour comes back ----
@@ -136,16 +137,18 @@ function theEnd() {
 function begin() { if (save.seen.opening) go(() => toMap()); else go(() => cine('opening', () => startLevel('1-1'))); }
 
 // ---- loop ----
-let slowN = 0, frames = 0; const QS = ['low', 'medium', 'high', 'ultra'];
+const pace = G.pace = new Pace(), QS = ['low', 'medium', 'high', 'ultra'];
+function cheaper() { const i = QS.indexOf(r.qname); if ((r.dyn || 1) > .75) r.dyn = (r.dyn || 1) * .87; else if (i > 0) { G.autoQ = QS[i - 1]; r.dyn = 1; r.setQuality(G.autoQ); if (view) view.mapDirty = 1; r.stage = null; } }
 function frame(dt) { let f = null; if (scene === 'title') f = titleFrame(dt); else if (scene === 'map') f = map.frame(dt); else if (scene === 'sing') f = sing.frame(dt); else if (scene === 'play' || scene === 'complete') f = playFrame(dt); else if (scene === 'cine') f = dir.frame(dt); else if (scene === 'peal') f = pealFrame(dt); if (f) r.render(f.cam, f.env, f.statics, f.o); }
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden || r.gl.isContextLost()) return; input.pollPad(); const dt = clamp(raw, .001, .05);
-  if (save.opts.quality === 'auto' && !busy && !paused && ++frames > 90) { slowN = damp(slowN, raw > .0215 ? 1 : 0, 1.2, dt); if (slowN > .75) { const i = QS.indexOf(r.qname); if ((r.dyn || 1) > .75) r.dyn = (r.dyn || 1) * .87; else if (i > 0) { r.dyn = 1; G.autoQ = QS[i - 1]; r.setQuality(G.autoQ); if (view) view.mapDirty = 1; r.stage = null; } slowN = 0; frames = 0; } }
-  try { frame(dt); } catch (e) { console.error(e); G.err = String(e.stack || e); }
+  const want = save.opts.quality === 'auto' && !busy && !paused ? pace.frame(raw * 1000) : 0, t = performance.now(); if (want > 0) for (let i = 0; i < want; i++) cheaper();
+  try { frame(dt); } catch (e) { console.error(e); G.err = String(e.stack || e); } if (want === 'time') { const js = performance.now() - t; r.probe(gpu => pace.timed(js + gpu)); }
 }
 
-function boot() {
-  r = G.r = new Renderer($('#gl')); input = G.input = new Input(); audio = G.audio = new Audio(); ui = G.ui = new UI(input); dir = G.dir = new Director(r, audio, ui); Object.assign(audio.vol, { master: save.opts.master, music: save.opts.music, sfx: save.opts.sfx }); applyOpt();
+async function boot() {
+  const t0 = performance.now(), T = G.bootT = {}, mark = k => { T[k] = Math.round(performance.now() - t0); };
+  r = G.r = new Renderer($('#gl')); mark('started'); await r.ready(() => new Promise(f => setTimeout(f, 8))); mark('shaders'); input = G.input = new Input(); audio = G.audio = new Audio(); ui = G.ui = new UI(input); dir = G.dir = new Director(r, audio, ui); Object.assign(audio.vol, { master: save.opts.master, music: save.opts.music, sfx: save.opts.sfx }); applyOpt();
   ui.sound = t => audio.sfx({ t }); ui.onErase = () => { erase(); go(toTitle); }; $('#pausebtn').onclick = () => pause(true); $('#mapkeys').onclick = e => { const k = e.target.closest('button')?.dataset.m; if (k === 'play') mapPlay(); if (k === 'echo') echo(map.info().id); if (k === 'sing') go(() => toSing()); if (k === 'opt') ui.options(applyOpt); if (k === 'back') go(toTitle); };
   $('#songkeys').onclick = e => { const k = e.target.closest('button')?.dataset.m; if (k && !busy) singDo(k); }; const inLink = () => { gift = decode(location.hash.slice(1)); if (scene === 'title' && ui.open) { ui.close(); titleMenu(); } }; addEventListener('hashchange', inLink);
   const PIANO = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote', 'Backslash'], DIGIT = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'], SINGKEY = { KeyV: 'voice', KeyX: 'undo', Backspace: 'undo', Space: 'hear', Tab: 'world', Enter: 'walk', Escape: 'back' };
@@ -163,7 +166,7 @@ function boot() {
   // development handle, used by the screenshot rig and tests
   Object.assign(G, { ready: true, go: (s, a) => { if (s === 'title') toTitle(); if (s === 'map') toMap(a); if (s === 'play') startLevel(a); if (s === 'cine') cine(a, () => toMap()); if (s === 'sing') toSing(a); if (s === 'peal') toPeal(); }, frame, run: (n, inp) => { if (scene !== 'play' || !inp) for (let i = 0; i < n; i++) frame(1 / 60); else { const keep = input.sample; input.sample = () => { const q = { ...inp }; inp.jumpP = inp.dashP = inp.humP = inp.grapP = inp.flipP = false; return q; }; for (let i = 0; i < n; i++) frame(1 / 60); input.sample = keep; } }, tp: (x, y) => { const p = sim.p; p.x = x; p.y = y; p.vx = p.vy = 0; view.pim.init = false; view.cam.x = x; view.cam.y = y + 1.5; G.run(50, { x: 0, y: 0 }); }, replay: (route, stops) => { // steps a recorded route through the real play loop, rendering only near the stop
     const it = G.it ||= (function* () { for (const [x, y, n, j, a] of route) { for (let i = 0; i < n; i++) yield { x, y, jump: !!j, jumpP: !!j && i === 0, dashP: a === 'dash' && i === 2, humP: (a === 'hum' || a === 'pound') && i === 3, grapP: a === 'grapple' && i === 1, flipP: a === 'flip' && i === 1, slow: a === 'slow', rew: a === 'rew' }; if (sim.rewinding) yield { x: 0, y: 0 }; } })(); const keep = input.sample; input.sample = () => it.next().value || { x: 0, y: 0 }; const N = stops; for (let i = 0; i < N; i++) { if (i > N - 8) frame(1 / 60); else { playFrame(1 / 60); r.discard(); } } input.sample = keep; const p = sim.p; return [sim.level.id, +p.x.toFixed(1), +p.y.toFixed(1), p.hp, p.anim, sim.done, scene, G.err || '']; }, seek: (shot, t) => { while (dir.i < shot) dir.next(); while (dir.S && dir.i === shot && dir.t < t - .3) { dir.frame(1 / 30); r.discard(); } while (dir.S && dir.i === shot && dir.t < t) frame(1 / 60); } }); Object.defineProperties(G, { scene: { get: () => scene }, mapv: { get: () => map } });
-  $('#boot').classList.add('off'); last = performance.now(); if (!dev) requestAnimationFrame(loop);
+  mark('title'); $('#boot').classList.add('off'); last = performance.now(); if (!dev) requestAnimationFrame(loop);
 }
-requestAnimationFrame(() => setTimeout(() => { try { boot(); } catch (e) { console.error(e); $('#bootmsg').textContent = e.message + ' Try a current version of Chrome, Edge, Firefox or Safari.'; } }, 30));
+requestAnimationFrame(() => setTimeout(() => boot().catch(e => { console.error(e); $('#bootmsg').textContent = e.message + ' Try a current version of Chrome, Edge, Firefox or Safari.'; }), 30));
 void lerp;

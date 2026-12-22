@@ -95,5 +95,6 @@ Zero dependencies, plain ES modules, no build step. `src/sim` never touches the 
 - [x] README, About, GitHub Pages
 - [x] Performance pass, automatic quality
 - [x] Gamepad and touch, on its side and upright
+- [x] Other engines: WebKit 27 and Firefox 162 play levels, bosses, films, the peal, singing and the map with no errors; shaders compile in parallel; automatic quality times the work, so a phone capped at 30 frames keeps its picture
 - [ ] Screenshot review of every level, scene and menu
 - [x] Full play-through check on the hosted build (from an empty save: recorded routes through all 20 levels, real key presses in every menu, all films, the finale, then a reload)

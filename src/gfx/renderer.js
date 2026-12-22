@@ -16,7 +16,7 @@ export class Renderer {
     if (!gl) throw new Error('This game needs WebGL 2.');
     if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('This game needs floating point render targets.');
     gl.getExtension('OES_texture_float_linear');
-    this.canvas = canvas; this.P = {}; this.empty = gl.createVertexArray(); this.batches = new Map(); this.parts = new Float32Array(12 * 9000); this.nParts = 0;
+    this.canvas = canvas; this.P = {}; this.empty = gl.createVertexArray(); gl.bindVertexArray(this.empty); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(4), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); this.batches = new Map(); this.parts = new Float32Array(12 * 9000); this.nParts = 0;
     const p = (n, v, f) => this.P[n] = this.program(v, f, n);
     p('surf', S.surfVS(), S.surfFS); p('depth', S.surfVS(1), S.depthFS); p('surfD', S.surfVS(), S.surfDisFS); p('depthD', S.surfVS(1), S.depthDisFS); p('sky', S.skyVS, S.skyFS); p('water', S.waterVS, S.waterFS); p('part', S.partVS, S.partFS);
     p('emit', S.emitVS, S.emitFS); for (const n of ['occ', 'rc', 'wave', 'ssao', 'blur', 'down', 'up', 'rays', 'dof', 'comp', 'fxaa']) p(n, S.FSQ, S[n + 'FS']);
@@ -26,13 +26,18 @@ export class Renderer {
     this.fx = { hush: 0, fade: 0, fadeC: [0, 0, 0], ab: 0, vig: .45, mist: .3, sat: 1, flash: 0, slow: 0, rew: 0, exp: 1, dof: [22, 7, 2.2], gi: 1 };
     this.setQuality('high');
   }
+  // Only starts the work. Asking a program how it went makes the browser wait for it, so all of them are started first and asked later.
   program(vs, fs, name) {
-    const gl = this.gl, pr = gl.createProgram();
-    for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(name + ': ' + gl.getShaderInfoLog(s)); gl.attachShader(pr, s); }
-    gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(name + ' link: ' + gl.getProgramInfoLog(pr));
-    const u = {}; for (let i = 0; i < gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(pr, i), n = a.name.replace('[0]', ''); u[n] = { l: gl.getUniformLocation(pr, a.name), t: a.type, n: a.size }; }
+    const gl = this.gl, pr = gl.createProgram(), sh = []; for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); sh.push(s); } gl.linkProgram(pr); return { pr, sh, name, u: null };
+  }
+  async ready(breathe) {
+    const gl = this.gl, x = gl.getExtension('KHR_parallel_shader_compile'), all = Object.values(this.P); if (x) while (!gl.isContextLost() && all.some(p => !gl.getProgramParameter(p.pr, x.COMPLETION_STATUS_KHR))) await breathe();
+    let t = performance.now(); for (const p of all) { this.collect(p); if (performance.now() - t > 40) { await breathe(); t = performance.now(); } }
+  }
+  collect(p) {
+    const gl = this.gl, { pr, name } = p; if (!gl.getProgramParameter(pr, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(name + ': ' + (p.sh.map(s => gl.getShaderInfoLog(s)).filter(Boolean).join(' ') || gl.getProgramInfoLog(pr))); for (const s of p.sh) gl.deleteShader(s); p.sh = null;
+    const u = p.u = {}; for (let i = 0; i < gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(pr, i), n = a.name.replace('[0]', ''); u[n] = { l: gl.getUniformLocation(pr, a.name), t: a.type, n: a.size }; }
     let unit = 0; for (const n in u) if (u[n].t === gl.SAMPLER_2D || u[n].t === gl.SAMPLER_2D_SHADOW) u[n].unit = unit++;
-    return { pr, u };
   }
   use(name, vals) {
     const gl = this.gl, p = this.P[name]; gl.useProgram(p.pr); this.cur = p;
@@ -160,6 +165,11 @@ export class Renderer {
     this.pass(this.ldr, 'comp', { uInk: env.ink || [1.15, .8], uBoil: this.calm ? 0 : 1, uTide: this.tide ?? -999, uNar: cam.nar || 1, uPaint: this.paint?.t || this.black, uPtS: this.paint?.s || [1, 1], uT: scene, uAO: this.q.ssao ? this.ao[0].t : this.white, uBloom: B[0].t, uRays: doRays ? this.rays.t : this.black, uDepth: D, uGI: this.giTex || this.black, uWave: this.wave[this.wi].t, uHush: fx.hush, uFade: fx.fade, uFadeC: fx.fadeC, uAb: fx.ab, uVig: fx.vig, uMist: this.terr && fx.gi ? fx.mist : 0, uSat: fx.sat, uFlash: fx.flash, uSlow: fx.slow, uRew: fx.rew, uExp: fx.exp * (env.exp ?? 1), uCols: cols, uNC: Math.min(10, this.cols.length), uShG: env.shG, uHiG: env.hiG, uShock: sh, uAsp: [asp, 1] });
     this.pass(null, 'fxaa', { uT: this.ldr.t, uPx: [1 / w, 1 / h] });
     this.discard();
+  }
+  // How long the graphics card needs for what it has just been given, told to f in milliseconds.
+  probe(f) {
+    const gl = this.gl, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t = performance.now(), ch = new MessageChannel(); if (!s) return; gl.flush();
+    ch.port1.onmessage = () => { const d = performance.now() - t; if (!gl.isContextLost() && d < 120 && gl.clientWaitSync(s, 0, 0) === gl.TIMEOUT_EXPIRED) { ch.port2.postMessage(0); return; } gl.deleteSync(s); ch.port1.close(); f(d); }; ch.port2.postMessage(0);
   }
   discard() { this.tide = this.paint = null; this.lights.length = 0; this.nParts = 0; this.wn = 0; for (const b of this.batches.values()) { b.n = 0; b.up = 0; b.dis = 0; } }
   project(x, y, z = 0) { const q = M.pt(this.vp, [x, y, z]); return [q[0] / q[3] * .5 + .5, .5 - q[1] / q[3] * .5, q[3]]; }
