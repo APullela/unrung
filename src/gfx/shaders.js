@@ -22,7 +22,7 @@ vec3 skyBase(vec3 d){
 vec3 skyFull(vec3 d){
  vec3 c=skyBase(d); float s=dot(d,uSunDir);
  vec2 q=d.xz/(abs(d.y)+.18);
- if(uWorld==1){ float cl=fbm(q*1.1+uTime*.008); c=mix(c,uSunCol*.55+uSkyHor*.5,smoothstep(.5,.85,cl)*.55*smoothstep(-.02,.3,d.y)); c+=uSunCol*smoothstep(.9985,.9992,s)*2.5; }
+ if(uWorld==1){ float cl=fbm(q*1.1+uTime*.008); c=mix(c,vec3(1.15,1.02,.86)*(.75+.5*cl),smoothstep(.42,.75,cl)*.7*smoothstep(-.02,.25,d.y)); c+=uSunCol*smoothstep(.9985,.9992,s)*2.5; }
  else if(uWorld==2){ float ca=0.; vec2 p=q*2.2; for(int i=0;i<3;i++){p+=vec2(sin(p.y*1.7+uTime*.2),cos(p.x*1.5-uTime*.17));ca+=.03/(abs(sin(p.x+p.y))+.05);} c+=uSunCol*ca*.35*smoothstep(-.1,.7,d.y); c+=uSunCol*smoothstep(.93,1.,s)*.8; }
  else if(uWorld==3){ float sm=fbm(vec2(q.x*1.4+uTime*.02,q.y*1.2-uTime*.015)); c=mix(c,uSkyTop*.35,smoothstep(.4,.8,sm)*.85*smoothstep(-.1,.3,d.y)); c+=vec3(2.2,.5,.08)*pow(clamp(1.-abs(d.y+.03)*5.,0.,1.),3.)*(.35+.4*fbm(vec2(d.x*8.,uTime*.12))); }
  else { vec2 g=vec2(atan(d.x,-d.z)*42.,d.y*60.); vec2 id=floor(g); float r=h21(id); vec2 o=fract(g)-.5-(vec2(h21(id+3.),h21(id+7.))-.5)*.7;
@@ -90,7 +90,7 @@ void main(){
  vec3 R=reflect(-Vv,N); vec3 env=skyBase(R); vec3 Fe=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.); c+=env*Fe*mix(1.1,.25,rough)*(metal>.5?1.4:1.);
  for(int i=0;i<uNL;i++){ vec3 d=uLP[i].xyz-vW; float r=uLP[i].w,l2=dot(d,d); if(l2>r*r) continue; float l=sqrt(l2); vec3 ld=d/l; float at=pow(1.-l/r,2.)/(1.+l2*.35); float k=clamp((dot(N,ld)+.25)/1.25,0.,1.); vec3 hh=normalize(ld+Vv); float sp=pow(max(dot(N,hh),0.),mix(90.,6.,rough))*(1.-rough*.8); c+=uLC[i].rgb*at*(dif*k+F0*sp*3.+(m==3?dif*.4:vec3(0.))); }
  // flatland global illumination and the visible sound wave
- float zf=exp(-abs(vW.z)*.22); vec2 gu=giUV(vW.xy+N.xy*.35); if(uGIK>0.&&all(greaterThan(gu,vec2(0.)))&&all(lessThan(gu,vec2(1.)))){ vec3 gi=texture(uGI,gu).rgb; c+=gi*(dif*.9+.03+F0*metal*.6)*zf*uGIK; vec4 wv=texture(uWave,gu); float wa=abs(wv.r)*exp(-abs(vW.z)*.12); c+=(dif*1.4+.02)*wa*vec3(1.,.82,.5)*3.; if(m==1) c+=vec3(1.,.7,.3)*wa*wa*smoothstep(.62,.7,n3(vW*3.))*2.; }
+ float zf=exp(-abs(vW.z)*.22); vec2 gu=giUV(vW.xy+N.xy*.35); if(uGIK>0.&&all(greaterThan(gu,vec2(0.)))&&all(lessThan(gu,vec2(1.)))){ vec3 gi=texture(uGI,gu).rgb; gi=gi/(1.+dot(gi,vec3(.33))*.45); c+=gi*(dif*.9+.03+F0*metal*.6)*zf*uGIK; vec4 wv=texture(uWave,gu); float wa=min(abs(wv.r),1.2)*exp(-abs(vW.z)*.12); c+=(dif*1.4+.02)*wa*vec3(1.,.82,.5)*1.3; if(m==1) c+=vec3(1.,.7,.3)*wa*wa*smoothstep(.62,.7,n3(vW*3.))*2.; }
  float rim=pow(1.-nv,3.)*smoothstep(-.3,.6,N.y+.2)+pow(1.-nv,1.5)*max(dot(N,uSunDir),0.)*.6; c+=uRim.rgb*rim*uRim.a*(vE.y<0.?2.4:1.)*(dif+.06);
  c+=emi+(m==1?vec3(0.):vC.rgb*vC.rgb*vT.rgb*em*2.4);
  c=fogged(c,vW); if(vE.w>0.&&m!=4) c=mix(c,vec3(1.6,1.5,1.35),clamp(vE.w,0.,1.)*.85);
@@ -129,7 +129,7 @@ void main(){ float r=length(q),a=0.; vec3 c=vC.rgb; float add=1.;
 // ---- 2D light: emission map, radiance cascades, wave equation ----
 export const emitVS = HEAD + `layout(location=0) in vec4 iP; layout(location=1) in vec4 iC; uniform vec4 uGIR; out vec2 q; out vec4 vC; void main(){ vec2 c=vec2(gl_VertexID&1,(gl_VertexID>>1)&1)*2.-1.; q=c; vC=iC; vec2 p=(iP.xy+c*iP.z-uGIR.xy)/uGIR.zw; gl_Position=vec4(p*2.-1.,0.,1.); }`;
 export const emitFS = HEAD + `in vec2 q; in vec4 vC; out vec4 o; void main(){ float r=length(q); if(r>1.) discard; o=vec4(vC.rgb*smoothstep(1.,.3,r),0.); }`;
-export const occFS = HEAD + `in vec2 uv; out vec4 o; uniform sampler2D uTerr,uWave; uniform vec4 uGIR; uniform vec2 uTS; uniform vec3 uFluidC; void main(){ vec2 w=uGIR.xy+uv*uGIR.zw; vec4 t=texture(uTerr,w*2./uTS); float s=smoothstep(.35,.65,t.r); if(w.x<0.||w.x*2.>uTS.x) s=1.; float wv=texture(uWave,uv).r; o=vec4(t.g*vec3(2.6,.62,.08)*2.+t.b*uFluidC+vec3(1.,.75,.42)*wv*wv*1.4*(1.-s),s); }`;
+export const occFS = HEAD + `in vec2 uv; out vec4 o; uniform sampler2D uTerr,uWave; uniform vec4 uGIR; uniform vec2 uTS; uniform vec3 uFluidC; void main(){ vec2 w=uGIR.xy+uv*uGIR.zw; vec4 t=texture(uTerr,w*2./uTS); float s=smoothstep(.35,.65,t.r); if(w.x<0.||w.x*2.>uTS.x) s=1.; float wv=texture(uWave,uv).r; o=vec4(t.g*vec3(2.6,.62,.08)+t.b*uFluidC+vec3(1.,.75,.42)*min(wv*wv,1.)*.5*(1.-s),s); }`;
 export const rcFS = HEAD + `in vec2 uv; out vec4 o; uniform sampler2D uEm,uPrev; uniform int uL,uN; uniform vec2 uSz; uniform vec3 uSkyAmb;
 vec4 march(vec2 a,vec2 d,float t0,float t1){ int n=clamp(int((t1-t0)/1.5),2,14); float st=(t1-t0)/float(n); vec3 c=vec3(0.); float T=1.; for(int i=0;i<n;i++){ vec2 p=(a+d*(t0+(float(i)+.5)*st))/uSz; if(any(lessThan(p,vec2(0.)))||any(greaterThan(p,vec2(1.)))) break; vec4 e=texture(uEm,p); float s=exp(-e.a*st*.17); c+=T*e.rgb*st*.16; T*=s; if(T<.01) break; } return vec4(c,T); }
 void main(){ int sp=1<<uL; int k=2<<uL; ivec2 px=ivec2(gl_FragCoord.xy); ivec2 pc=ivec2(uSz)/sp; ivec2 tile=px/pc; // direction-major atlas: k*k... tiles of probes
@@ -140,9 +140,9 @@ void main(){ int sp=1<<uL; int k=2<<uL; ivec2 px=ivec2(gl_FragCoord.xy); ivec2 p
  o=acc*.25; }`;
 export const waveFS = HEAD + `in vec2 uv; out vec4 o; uniform sampler2D uW,uTerr; uniform vec4 uGIR; uniform vec2 uTS,uShift,uPx; uniform vec4 uSrc[6]; uniform int uNS; uniform float uDamp;
 float sol(vec2 u){ vec2 w=uGIR.xy+u*uGIR.zw; return step(.5,texture(uTerr,w*2./uTS).r); }
-void main(){ vec2 u=uv+uShift; vec2 c=any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.)))?vec2(0.):texture(uW,u).rg; float s=sol(uv); float L=0.;
- for(int i=0;i<4;i++){ vec2 d=i==0?vec2(1,0):i==1?vec2(-1,0):i==2?vec2(0,1):vec2(0,-1); vec2 q=u+d*uPx; float b=sol(uv+d*uPx); float h=texture(uW,q).r; L+=mix(h,c.r,b)-c.r; }
- float n=(2.*c.r-c.g+L*.42); n=mix(c.r,n,1.)*uDamp; vec2 w=uGIR.xy+uv*uGIR.zw; for(int i=0;i<uNS;i++){ float d=length(w-uSrc[i].xy); n+=uSrc[i].w*exp(-pow(d/uSrc[i].z,2.)*3.); }
+void main(){ vec2 u=uv+uShift; vec2 c=any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.)))?vec2(0.):texture(uW,u).rg; float s=sol(uv); float L=0.,Q=0.,ve=c.r-c.g;
+ for(int i=0;i<4;i++){ vec2 d=i==0?vec2(1,0):i==1?vec2(-1,0):i==2?vec2(0,1):vec2(0,-1); vec2 q=u+d*uPx; float b=sol(uv+d*uPx); vec2 h=texture(uW,q).rg; L+=mix(h.r,c.r,b)-c.r; Q+=mix(h.r-h.g,ve,b)-ve; }
+ float n=(2.*c.r-c.g+L*.25+Q*.05); // stable while 8*.25 < 4 - 2*8*.05 n=mix(c.r,n,1.)*uDamp; vec2 w=uGIR.xy+uv*uGIR.zw; for(int i=0;i<uNS;i++){ float d=length(w-uSrc[i].xy); n+=uSrc[i].w*exp(-pow(d/uSrc[i].z,2.)*3.); }
  vec2 e=min(uv,1.-uv)*24.; n*=clamp(min(e.x,e.y),.0,1.)*.04+.96; o=vec4(s>.5?0.:clamp(n,-3.,3.),c.r*(s>.5?0.:1.),0.,1.); }`;
 
 // ---- post ----
@@ -166,7 +166,7 @@ void main(){ vec2 u=uv;
  vec2 cd=u-.5; float ab=uAb+uSlow*.0035+uRew*.004; vec3 c; if(ab>.0002){ c=vec3(texture(uT,u-cd*ab).r,texture(uT,u).g,texture(uT,u+cd*ab).b); } else c=texture(uT,u).rgb;
  float z=texture(uDepth,u).r; c*=mix(1.,texture(uAO,u).r,z<.9999?.9:0.);
  vec4 wp=uIVP*vec4(vec3(u,z)*2.-1.,1.); wp/=wp.w; vec4 a=uIVP*vec4(u*2.-1.,-1.,1.); a/=a.w; vec3 rd=normalize(wp.xyz-uCam); vec2 pl=rd.z<-.01?uCam.xy-rd.xy*uCam.z/rd.z:wp.xy; vec2 gu=(pl-uGIR.xy)/uGIR.zw;
- if(uMist>0.&&all(greaterThan(gu,vec2(.01)))&&all(lessThan(gu,vec2(.99)))){ float air=smoothstep(1.6,-.6,wp.z); c+=min(texture(uGI,gu).rgb,vec3(4.))*uMist*(.4+.6*air); float w=texture(uWave,gu).r; float gx=texture(uWave,gu+vec2(.004,0.)).r-w; c+=vec3(1.,.8,.5)*(w*w*.5+abs(gx)*.9)*.55*air; }
+ if(uMist>0.&&all(greaterThan(gu,vec2(.01)))&&all(lessThan(gu,vec2(.99)))){ float air=smoothstep(1.6,-.6,wp.z); vec3 gm=texture(uGI,gu).rgb; gm=gm/(1.+dot(gm,vec3(.33))*.7); c+=gm*uMist*(.4+.6*air); float w=texture(uWave,gu).r; float gx=texture(uWave,gu+vec2(.004,0.)).r-w; c+=vec3(1.,.8,.5)*min(w*w*.35+abs(gx)*1.1,.8)*.5*air; }
  c+=texture(uRays,u).rgb*1.1; c+=texture(uBloom,u).rgb*.85;
  // The Hush: colour exists only near bells that have been rung
  float col=1.-uHush; for(int i=0;i<uNC;i++){ float d=length((pl-uCols[i].xy)*vec2(1.,1.1)); float e=(fbm(pl*.35+uCols[i].w)-.5)*7.; float k=smoothstep(uCols[i].z,uCols[i].z-7.,d+e*min(uCols[i].z*.12,1.)); col=max(col,k); float rg=smoothstep(1.4,0.,abs(d+e*.6-uCols[i].z)); c+=vec3(1.,.75,.35)*rg*.12*uHush*step(.5,uCols[i].z)*smoothstep(70.,20.,uCols[i].z); }

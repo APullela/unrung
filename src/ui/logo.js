@@ -1,0 +1,3 @@
+// Hand-drawn letterforms. The first U is an upturned bell and carries the clapper.
+const L = ['M0 0V58Q0 96 34 96T68 58V0', 'M98 96V0L162 96V0', 'M196 96V0H232Q262 0 262 27T232 54H196M232 54L264 96', 'M294 0V58Q294 96 328 96T362 58V0', 'M392 96V0L456 96V0', 'M554 16Q538 0 520 0Q486 0 486 48T522 96Q556 96 556 56H526'];
+export const logo = () => `<svg viewBox="-10 -10 580 140" role="img" aria-label="UNRUNG"><defs><linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="0" stop-color="#ffe6ae"/><stop offset=".55" stop-color="#e0a552"/><stop offset="1" stop-color="#a8632d"/></linearGradient></defs>${L.map((d, i) => `<path d="${d}" pathLength="1" style="--i:${i}"/>`).join('')}<circle cx="34" cy="119" r="8"/></svg>`;

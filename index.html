@@ -1,1 +1,60 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>UNRUNG</title><style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:100%;display:block}</style><canvas id="gl"></canvas><script type="module" src="src/main.js"></script></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>UNRUNG</title>
+<meta name="description" content="A platformer about a bell that has never been rung. Cross five silent worlds and ring their colour back. Free, in your browser.">
+<meta property="og:title" content="UNRUNG"><meta property="og:description" content="Cross five silent worlds and ring their colour back."><meta property="og:type" content="website"><meta property="og:image" content="media/card.jpg">
+<meta name="theme-color" content="#0b0d14">
+<link rel="icon" href="media/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="boot">
+<canvas id="gl" aria-label="Game view"></canvas>
+<div id="boot"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5c-7 0-8 8-9 15-.6 4-2 6-4 8h26c-2-2-3.4-4-4-8-1-7-2-15-9-15Z"/><circle cx="20" cy="32.5" r="2.6"/></svg><p id="bootmsg">Casting bronze</p></div>
+
+<main id="title" tabindex="-1">
+  <section class="hero" data-w="1">
+    <h1 class="logo" aria-label="UNRUNG"></h1>
+    <p class="tag">Five worlds went silent, and the colour went with the sound. You are a bell who has never been rung. Go and wake them.</p>
+    <div class="cta"><button id="play" class="big">Begin</button><button id="toOpening" class="quiet">Watch the opening</button><button id="toOptions" class="quiet">Options</button></div>
+    <p class="scroll" aria-hidden="true">Scroll to see the worlds</p>
+  </section>
+  <section class="world" data-w="1"><div><h2>Foundling Wood</h2><p class="law">The bell of growth</p><p>Learn to climb, to leap twice, and to hum. Things that remember sound will answer: hidden steps, sleeping bells, walls of glass.</p></div></section>
+  <section class="world right" data-w="2"><div><h2>Drowned Canticle</h2><p class="law">The bell of the tide</p><p>Swim a sunken cathedral. Ring the water up and down. Break a dam and ride out on what comes through it.</p></div></section>
+  <section class="world" data-w="3"><div><h2>The Cinderworks</h2><p class="law">The bell of fire</p><p>Swing on chains over open lava. Slam craters into ground that has given up. Pour water on fire and walk across the stone.</p></div></section>
+  <section class="world right" data-w="4"><div><h2>Weightless Orrery</h2><p class="law">The bell of weight</p><p>Turn gravity over and run along the ceiling. Let small moons catch you and throw you on.</p></div></section>
+  <section class="world" data-w="5"><div><h2>The Stopped Hour</h2><p class="law">The bell of time</p><p>Drag the hour until it crawls. Unwind it, and the self you undid keeps walking, holding doors open for you.</p></div></section>
+  <section class="made" data-w="5"><div>
+    <h2>Built around sound</h2>
+    <dl>
+      <div><dt>Sound you can see</dt><dd>Your hum is a real wave, solved on the graphics card. It bounces off walls and lights what it touches.</dd></div>
+      <div><dt>Light that bends into caves</dt><dd>Lamps, lava and bells cast soft light with true shadows, recalculated the moment you break the terrain.</dd></div>
+      <div><dt>Rooms you can hear</dt><dd>The game measures the space around you to set its echo. Caverns ring. Open sky does not.</dd></div>
+      <div><dt>Your run becomes the music</dt><dd>Every level you finish turns into a melody, and the ending is played with yours.</dd></div>
+    </dl>
+    <div class="cta"><button id="play2" class="big">Begin</button></div>
+    <p class="fine">Plays in the browser with keyboard, gamepad or touch. No downloads, accounts or tracking. <a href="https://github.com/APullela/unrung">Read the source</a></p>
+  </div></section>
+</main>
+
+<div id="map" hidden><header><button class="back" data-act="title">Title</button><p id="mapcount"></p><button class="back" data-act="options">Options</button></header><footer><p id="mapworld"></p><h2 id="mapname"></h2><p id="mapinfo"></p><button id="mapgo" class="big">Play</button><p class="keys" id="mapkeys"></p></footer></div>
+
+<div id="hud" hidden>
+  <div id="hearts" role="img"></div><div id="tally"><span id="notes"></span><span id="motes"></span></div><div id="timer" hidden></div>
+  <div id="meter" hidden><i></i></div><div id="hint" hidden></div>
+  <div id="boss" hidden><strong></strong><em></em><div><i></i></div></div>
+  <div id="level"><h2></h2><p></p></div><div id="gift" hidden><p>Pim learned</p><h2></h2><p class="k"></p></div>
+  <button id="pausebtn" aria-label="Pause"></button>
+</div>
+<div id="bars" aria-hidden="true"></div><div id="cap" aria-live="polite" hidden><b></b><span></span></div><div id="card" hidden></div><button id="skip" hidden>Hold to skip<i></i></button>
+<div id="touch" hidden></div>
+<div id="veil" aria-hidden="true"></div>
+
+<dialog id="pause"><h2>Paused</h2><button data-act="resume" class="big">Resume</button><button data-act="retry">Restart level</button><button data-act="options">Options</button><button data-act="tomap">Leave for the map</button></dialog>
+<dialog id="done"><h2></h2><p class="sub"></p><svg id="tune" viewBox="0 0 600 130" aria-label="Your run as a melody"></svg><p class="tunecap">Your run, as a melody</p><dl id="stats"></dl><div class="row"><button data-act="next" class="big">Onward</button><button data-act="again">Play it again</button><button data-act="hear">Hear it again</button></div></dialog>
+<dialog id="options"><h2>Options</h2><form method="dialog"></form><details><summary>Controls</summary><table id="keys"></table></details><div class="row"><button data-act="closeopt" class="big">Done</button><button data-act="erase" class="quiet">Erase progress</button></div></dialog>
+<dialog id="end"><h2>Rung</h2><p id="endstats"></p><p class="fine">Story, art, music, engine and levels made for this game from nothing but code.</p><button data-act="endclose" class="big">Back to the map</button></dialog>
+<script type="module" src="src/main.js"></script>
+</body></html>
