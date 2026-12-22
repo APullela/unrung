@@ -91,7 +91,7 @@ void main(){
  float dist=length(uCam-vW);
  float brit=0.;
  if(m==2||m==7||m==8){ vec3 bp=(m==2)?vL*2.:vW; float e=m==2?.03:.045+dist*.0012; float h0=bumpH(bp,m); if(dist<48.){ vec3 g=vec3(bumpH(bp+vec3(e,0,0),m),bumpH(bp+vec3(0,e,0),m),bumpH(bp+vec3(0,0,e),m))-h0; N=normalize(N-(g-N*dot(g,N))/e*(m==8?.22:.2)*smoothstep(48.,20.,dist)); }
-  if(m==2){ float pt=smoothstep(.52,.72,fbm3(vL*3.1+vE.y)); alb=mix(alb,vec3(.07,.3,.25),pt*vE.z); rough=mix(rough,.8,pt*vE.z); metal*=1.-pt*vE.z*.8; }
+  if(m==2){ float pt=smoothstep(.52,.72,fbm3(vL*3.1+abs(vE.y))); alb=mix(alb,vec3(.07,.3,.25),pt*vE.z); rough=mix(rough,.8,pt*vE.z); metal*=1.-pt*vE.z*.8; }
   if(m==7){ rough=.5; alb*=.85+.25*h0; }
   if(m==8){ alb*=.6+.6*fbm3(vW*.8); }
  }

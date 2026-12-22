@@ -17,7 +17,7 @@ export class Stage {
   }
   bind() { this.r.terrainTex(this.T.w, this.T.h, lightMap(this.fakeSim)); this.r.silence(); }
   D(n, m, tint, ex) { this.r.draw(mesh(this.r, n), m, tint, ex); }
-  bell(x, y, z = -1.4, sw = 0, patina = .3, k = 1, glow = 1) { const at = M.trs; this.D('arch', at(x, y, z, 0, 0, 0, k)); this.D('greatBell', at(x, y + 5 * k, z - .1, 0, 0, sw, .92 * k), null, [0, 3, patina, 0]); if (glow) this.r.light(x, y + 3.2 * k, z + 1.6, 13 * k, [1, .75, .38], glow, .5); }
+  bell(x, y, z = -1.4, sw = 0, patina = .3, k = 1, glow = 1) { const at = M.trs; this.D('arch', at(x, y, z, 0, 0, 0, k)); this.D('greatBell', at(x, y + 5 * k, z - .1, 0, 0, sw, .92 * k), null, [0, patina < .4 ? -3 : 3, patina, 0]); if (glow) this.r.light(x, y + 3.2 * k, z + 1.6, 13 * k, [1, .75, .38], glow, .5); }
   wren(x, y, t, k = 1) { const at = M.trs, g = [2.6, 1.9, .9, 1], b = Math.sin(t * 2) * .06; if (k <= .02) return; const ex = [1 - k, -1, 0, .35]; this.D('robe', at(x, y + .5 + b, 0, 0, .3, Math.sin(t * 1.3) * .05, .62), g, ex); this.D('pimHead', at(x, y + 1.18 * .95 + b, .02, 0, .2, 0, .95), [60, 44, 22, 1], ex); this.D('sordHair', at(x, y + 1.16 + b, -.03, .1, .2, 0, .8), [30, 20, 8, 1], ex); this.r.light(x, y + .8, .6, 9, [1, .78, .4], 2.6 * k, .4); if (Math.random() < .5 * k) this.fx.add({ x: x + Math.random() - .5, y: y + Math.random() * 1.3, z: Math.random() - .3, vy: .5, s: .06, c: [3, 2.2, 1], l: 1.6 }); }
   // draw actors and set the frame's colour state; returns render arguments
   frame(dt, cam, o = {}) {

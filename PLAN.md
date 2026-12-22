@@ -96,4 +96,4 @@ Zero dependencies, plain ES modules, no build step. `src/sim` never touches the 
 - [x] Performance pass, automatic quality
 - [x] Gamepad and touch, on its side and upright
 - [ ] Screenshot review of every level, scene and menu
-- [ ] Full play-through check on the hosted build
+- [x] Full play-through check on the hosted build (from an empty save: recorded routes through all 20 levels, real key presses in every menu, all films, the finale, then a reload)
