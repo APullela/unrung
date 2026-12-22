@@ -80,6 +80,9 @@ export class Audio {
   }
   // Play the finished journey back as a melody: notes = [[beat, degree], ...]
   melody(notes, { world = 1, bpm = 150, inst = 'music', delay = .3, resolve = false, vol = .3 } = {}) { if (!this.c) return 0; const s = SONGS[world], t0 = this.c.currentTime + delay, q = 60 / bpm; let end = 0; for (const [b, d] of notes) { this.inst(inst, deg(s.root + (s.root < 58 ? 12 : 0), s.sc, d), t0 + b * q, q * 2.2, vol, this.sfxB); end = Math.max(end, b); } if (resolve) this.bell(hz(s.root), t0 + (end + 2) * q, .5, 6); return delay + (end + 2) * q; }
+  chime(world, d, v = .3) { if (!this.c) return; const s = SONGS[world]; this.bell(hz(deg(s.root + (s.root < 58 ? 12 : 0), s.sc, d)), this.c.currentTime + .005, v, 2.6); }
+  // Ditto says back what was sung: the player's own voice, small and bright
+  repeat(data, k) { const c = this.c, b = c.createBuffer(1, data.length, c.sampleRate); b.copyToChannel(data, 0); const s = c.createBufferSource(), h = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.playbackRate.value = k; h.type = 'highpass'; h.frequency.value = 420; let pk = .02; for (const v of data) pk = Math.max(pk, Math.abs(v)); g.gain.value = Math.min(9, .5 / pk); s.connect(h); h.connect(g); g.connect(this.sfxB); s.start(); }
   // Cast rays through the terrain: the room decides its own reverb
   listen(sim) {
     if (!this.c) return; const T = sim.terrain, p = sim.p; let sum = 0, open = 0; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a); let d = .5; while (d < 26 && !T.solidAt(p.x + dx * d, p.y + dy * d) && p.y + dy * d < sim.level.h) d += .5; if (d >= 26 || p.y + dy * d >= sim.level.h) open++; sum += Math.min(d, 26); }
@@ -127,6 +130,7 @@ export class Audio {
   // Characters speak in pitched syllables rather than recorded words
   voice(who, text) { if (!this.c) return; const V = { Pim: [330, 'triangle', .07, .11], Ditto: [780, 'sine', .055, .08], Sordine: [196, 'sawtooth', .1, .1], Wren: [560, 'sine', .08, .1] }[who]; if (!V) return; const t = this.c.currentTime + .03, syl = clamp(Math.round(text.replace(/[^a-z]/gi, '').length / 2.8), 1, 22); let h = 0; for (let i = 0; i < syl; i++) { h = (h * 31 + text.charCodeAt((i * 3) % text.length)) >>> 0; const f = V[0] * 2 ** ([0, 2, 4, 7, 9, -3][h % 6] / 12), up = text.endsWith('?') && i > syl - 3 ? 1.25 : 1; this.osc(V[1], f * up, t + i * V[2] * 1.15, V[2] * 1.5, V[3], { f1: f * up * (.94 + (h % 5) * .03), a: .012, lp: who === 'Sordine' ? 900 : 3200 }); } }
 }
+export const scaleOf = w => SC[SONGS[w].sc];
 // Records what the player does during a level, as music: one note per beat, pitched by height.
 export class RunRecorder {
   constructor() { this.n = []; this.t0 = 0; this.last = -1; }

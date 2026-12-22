@@ -66,6 +66,8 @@ export const MODELS = {
   slab() { const g = G().color('#a89f92').material(MT.ICE, .8).at(0, -.16, -.1).box(1, .32, 1.8, .07); g.color(B).material(MT.BRONZE, .35, .9).at(0, -.16, .84).box(.9, .12, .06, .02); return g; },
   crumb() { const g = G().color('#b89c78').material(MT.ROCK, .9); const R = rng(3); for (let i = 0; i < 5; i++) g.at(-.4 + i * .2, -.16 - R() * .05, -.1, 0, R() * .3, R() * .1).box(.21, .3, 1.5 + R() * .3, .06); return g; },
   echoM() { return G().color('#ffd890', .75).material(MT.CRYSTAL, .1).at(0, -.13, 0).box(1, .24, 1.4, .1); },
+  staveLine() { return G().color('#1a1622').material(0, .9).box(1, .035, .035, 0); },
+  noteStem() { return G().color('#4a3a2a').material(MT.BRONZE, .5, .8).cyl(.022, .022, .34, 6); },
   outline() { const g = G().color('#ffe2a8', .5); for (const z of [-.68, .68]) for (const y of [-.02, -.25]) g.at(0, y, z).box(1, .02, .02, 0); for (const x of [-.49, .49]) for (const z of [-.68, .68]) g.at(x, -.13, z).box(.02, .24, .02, 0); return g; },
   cap() { const g = G().color('#e9dcc2').material(0, .8).cyl(.24, .17, .5, 12); g.color('#d8574a').material(0, .45).at(0, .38, 0).lathe([[0, .42], [.5, .34], [.9, .1], [1, -.04], [.9, -.08], [.4, .04], [0, .06]], 28); g.color('#fff0d0', .15); const R = rng(8); for (let i = 0; i < 11; i++) { const a = i * 2.4, r = .2 + .62 * Math.sqrt(i / 11), y = .38 + .42 * (1 - r * r * .85); g.at(Math.cos(a) * r, y, Math.sin(a) * r).sphere(.07 + R() * .05, 8, .03); } return g; },
   thorn() { const g = G().color('#6a4a56').material(0, .6); const R = rng(5); for (let i = 0; i < 9; i++) g.at((R() - .5) * .9, -.05, (R() - .5) * 1.8, (R() - .5) * .5, 0, (R() - .5) * .5).lathe([[.1, 0], [.055, .35], [0, .62 + R() * .18]], 6, 0); return g; },

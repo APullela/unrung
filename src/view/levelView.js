@@ -83,7 +83,7 @@ export class LevelView {
     // camera: leads the player, eases, and frames boss arenas
     const c = this.cam, look = clamp(p.vx * .34 + p.face * 1.1, -4.2, 4.2); let tx = st.x + look, ty = st.y + 1.5 * (p.g > 0 ? 1 : -.4) + clamp(p.vy * .09, -2, 1.2), td = 14.5;
     if (s.boss && s.boss.st !== 'sleep') { const A = s.level.arena; tx = clamp(lerp(st.x, s.boss.x, .35), A.x0 + 9, A.x1 - 9); ty = lerp(st.y, A.y + (A.top - A.y) * .42, .72); td = 23; if (s.boss.dead) { td = 17; tx = st.x; } } if (this.focusOn) { tx = this.focusOn.x; ty = this.focusOn.y; td = this.focusOn.d || 13; }
-    if (p.float || p.hook >= 0) td += 2.5; c.lx = damp(c.lx ?? 0, tx - st.x, 2.6, dt); c.x = damp(c.x, st.x + c.lx, 9, dt); if (this.focusOn) c.x = damp(c.x, tx, 3, dt); c.y = damp(c.y, ty, Math.abs(ty - c.y) > 4 ? 7 : 3.6, dt); c.d = damp(c.d, td, 1.8, dt); c.x = clamp(c.x, 9, s.level.w - 9);
+    if (p.float || p.hook >= 0) td += 2.5; c.lx = damp(c.lx ?? 0, tx - st.x, 2.6, dt); c.x = damp(c.x, st.x + c.lx, 9, dt); if (this.focusOn) c.x = damp(c.x, tx, 3, dt); c.y = damp(c.y, ty, Math.abs(ty - c.y) > 4 ? 7 : 3.6, dt); c.d = damp(c.d, td, 1.8, dt); const hw = Math.min(s.level.w / 2, c.d * .377 * (this.r.w / this.r.h || 1.78) + 1.4); c.x = clamp(c.x, hw, s.level.w - hw); // never look past the ends of the level
   }
   camera() { const c = this.cam, q = this.shake * this.shake * (this.noShake ? .15 : 1), n = f => Math.sin(this.t * f) * .6 + Math.sin(this.t * f * 1.73 + 2) * .4, sx = n(47) * q * .6, sy = n(53) * q * .6; const sway = Math.sin(this.t * .23) * .5; return { pos: [c.x + sx + sway - (c.lx || 0) * .28, c.y + sy + 1.7 + Math.sin(this.t * .31) * .2, c.d], look: [c.x + sx, c.y + sy + .1, 0], fov: .72, roll: n(39) * q * .02 }; }
 
