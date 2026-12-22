@@ -6,12 +6,13 @@ export const MAT = { rock: ROCK, brittle: BRITTLE, metal: METAL, crystal: CRYSTA
 
 export class Level {
   constructor(o) {
-    Object.assign(this, { h: 44, abilities: [], ...o }); this.x = 0; this.y = o.y0 ?? 12; this.ops = []; this.ents = []; this.zones = []; this.flows = []; this.roofH = 0; this.moteN = 0;
+    Object.assign(this, { h: 44, abilities: [], ...o }); this.x = 0; this.y = o.y0 ?? 12; this.ops = []; this.ents = []; this.zones = []; this.flows = []; this.roofH = 0; this.moteN = 0; this.path = [[0, this.y]]; this.caves = [];
     this.R = rng(o.seed || 1); this.mat = 'rock';
     this.ops.push([0, 0, 6, this.h, 'rock']); this.x = 6; // left edge cliff
   }
   // ---- terrain ----
   span(w, floor = true) {
+    this.path.push([this.x, this.y], [this.x + w, this.y]); if (this.roofH) this.caves.push([this.x, this.x + w, this.y, this.y + this.roofH]);
     if (floor) this.ops.push([this.x, 0, this.x + w, this.y, this.mat]);
     if (this.roofH) for (let i = 0; i < w; i += 1) this.ops.push([this.x + i, this.y + this.roofH + Math.floor(this.R() * 3) / 2, this.x + Math.min(w, i + 1), this.h, 'rock']);
     this.x += w; return this;
