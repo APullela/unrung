@@ -14,7 +14,7 @@ export const time = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).pad
 export class UI {
   constructor(input) { this.input = input; this.q = []; this.capT = 0; this.stack = []; $('#logo').innerHTML = logo(); this.irisTo(200); const M = $('#menu'); M.addEventListener('pointermove', e => { const b = e.target.closest('.it'); if (b && +b.dataset.i !== this.cur?.i) this.pick(+b.dataset.i); }); M.addEventListener('click', e => { const b = e.target.closest('.it'); if (!b || performance.now() - this.at < 280) return; // the tap that opens a menu must not also choose from it
     this.pick(+b.dataset.i); const it = this.cur.items[this.cur.i]; if (it.adj) it.adj(e.clientX < b.getBoundingClientRect().right - b.offsetHeight * 2.2 ? -1 : 1), this.draw(); else this.menuKey('ok'); }); }
-  scene(s) { document.body.dataset.scene = s; $('#map').hidden = s !== 'map'; $('#sing').hidden = s !== 'sing'; $('#hud').hidden = s !== 'play'; $('#skip').hidden = s !== 'cine'; $('#logo').hidden = s !== 'title'; $('#press').hidden = true; this.close(); this.q = []; this.caption(null); $('#hint').hidden = true; $('#gift').hidden = true; $('#level').classList.remove('on'); this.touch(s === 'play' && this.input.last === 'touch'); }
+  scene(s) { document.body.dataset.scene = s; $('#map').hidden = s !== 'map'; $('#sing').hidden = s !== 'sing'; $('#hud').hidden = s !== 'play'; $('#skip').hidden = s !== 'cine' && s !== 'peal'; $('#roll').hidden = true; this.card(null); $('#card').className = ''; $('#logo').hidden = s !== 'title'; $('#press').hidden = true; this.close(); this.q = []; this.caption(null); $('#hint').hidden = true; $('#gift').hidden = true; $('#level').classList.remove('on'); this.touch(s === 'play' && this.input.last === 'touch'); }
   key(k, pad) { return this.input.last === 'touch' ? '' : `<kbd>${this.input.last === 'pad' ? pad || PAD[k] || k : k}</kbd>`; }
 
   // ---- menus: {title, items:[{t, go} | {t, val, adj, note}], cls, body, back} ----
@@ -41,6 +41,7 @@ export class UI {
   // ---- speech ----
   cine() { this.capKey = null; } skip(k) { $('#skip i').style.transform = `scaleX(${k})`; }
   caption(who, text) { const c = $('#cap'), k = who + '|' + text; if (k === this.capKey) return; this.capKey = k; c.hidden = !text; if (!text) return; c.className = who || ''; c.textContent = text; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; }
+  roll(name, line, time) { const e = $('#roll'); e.hidden = !name && !line; e.className = name ? '' : 'mid'; e.innerHTML = `${line ? `<p>${line}</p>` : ''}${name ? `<h2>${name}</h2>` : ''}${time ? `<span>${time}</span>` : ''}`; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
   card(t) { const c = $('#card'); if (!t === c.hidden) return; c.hidden = !t; c.innerHTML = t ? `<div>${logo()}</div>` : ''; }
   talk(lines, audio) { this.q.push(...lines); this.audio = audio; }
 

@@ -12,7 +12,7 @@ import { Fx, ambient } from '../view/fx.js';
 export class Stage {
   constructor(r, world, shape, o = {}) {
     this.r = r; this.world = world; this.env = o.env || ENV[world]; const L = new Level({ id: 'stage', name: '', world, seed: o.seed || world * 5 + 1, h: 40 }); L.ops = []; L.x = 0; L.path = [[0, L.y]]; shape(L); const y = L.y; L.done(); this.L = L; this.y0 = 12; this.endY = y;
-    const T = this.T = new Terrain(L.w, L.h); T.g.set(L.grid); this.scen = buildScenery(r, world, { path: L.path, w: L.w, caves: L.caves, terrain: o.bare ? null : T, seed: L.seed }); this.chunks = []; for (let cy = 0; cy < T.h; cy += CH) for (let cx = 0; cx < T.w; cx += CH) { const g = chunkGeo(T, cx, cy); if (g) { const m = r.mesh(g), s = r.statics(m, [{ m: M.id() }]); s.x0 = cx / 2; s.x1 = (cx + CH) / 2; this.chunks.push({ m, s }); } } this.fakeSim = { terrain: T, of: () => [] };
+    const T = this.T = new Terrain(L.w, L.h); T.g.set(L.grid); this.scen = buildScenery(r, world, { path: L.path, w: L.w, caves: L.caves, terrain: o.bare ? null : T, seed: L.seed, clear: o.clear }); this.chunks = []; for (let cy = 0; cy < T.h; cy += CH) for (let cx = 0; cx < T.w; cx += CH) { const g = chunkGeo(T, cx, cy); if (g) { const m = r.mesh(g), s = r.statics(m, [{ m: M.id() }]); s.x0 = cx / 2; s.x1 = (cx + CH) / 2; this.chunks.push({ m, s }); } } this.fakeSim = { terrain: T, of: () => [] };
     this.statics = [...this.scen.statics, ...this.chunks.map(c => c.s)]; this.fx = new Fx(); this.pim = new PimRig(); this.ditto = new DittoRig(); this.sord = new SordineRig(); this.cols = []; this.shocks = []; this.t = 0; this.bound = false;
   }
   bind() { this.r.terrainTex(this.T.w, this.T.h, lightMap(this.fakeSim)); this.r.silence(); }

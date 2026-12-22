@@ -1,5 +1,5 @@
-// Contact sheet of screenshots: node tools/sheet.mjs shots/dir out.jpg name1 name2 ...
+// Contact sheet of screenshots: node tools/sheet.mjs shots/dir out.jpg name1 name2 ...   (COLS=n sets the columns)
 import { open } from './shoot.mjs'; import { writeFileSync, rmSync } from 'node:fs';
-const [dir, out, ...n] = process.argv.slice(2), cols = 2, rows = Math.ceil(n.length / cols);
-writeFileSync(`${dir}/_${process.pid}.html`, `<body style="margin:0;background:#000;display:grid;grid-template-columns:1fr 1fr;gap:4px">${n.map(x => `<img style="width:100%" src="${x}.jpg">`).join('')}<script>addEventListener('load',()=>window.UNRUNG={ready:true})</script>`);
-const b = await open({ w: 1600, h: rows * 454, url: `${dir}/_${process.pid}.html` }); await b.shot(`${dir}/${out}`); b.close(); rmSync(`${dir}/_${process.pid}.html`); setTimeout(() => process.exit(0), 900);
+const [dir, out, ...n] = process.argv.slice(2), page = `${dir}/_${process.pid}.html`, W = 1600;
+writeFileSync(page, `<body style="margin:0;background:#000;display:grid;gap:4px">${n.map(x => `<img style="width:100%" src="${x}.jpg">`).join('')}<script>addEventListener('load',()=>{const i=[...document.images].find(q=>q.naturalWidth),a=i?i.naturalWidth/i.naturalHeight:1.78,c=${+process.env.COLS || 0}||(a<1?Math.min(6,${n.length}):2);document.body.style.gridTemplateColumns='repeat('+c+',1fr)';window.UNRUNG={ready:true,h:Math.ceil(${n.length}/c)*Math.round(${W}/c/a+4)}})</script>`);
+const b = await open({ w: W, h: 900, url: page }), h = await b.ev('return UNRUNG.h'); await b.send('Emulation.setDeviceMetricsOverride', { width: W, height: h, deviceScaleFactor: 1, mobile: false }); await b.sleep(150); await b.shot(`${dir}/${out}`); b.close(); rmSync(page); setTimeout(() => process.exit(0), 900);

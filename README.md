@@ -45,7 +45,7 @@ the keyboard.
 
 - **Hum near a wall.** The ring you see is a real wave. It bounces, bends round corners, and lights what it touches.
 - **Listen to the caves.** The echo is measured from the cave you are standing in. Break a wall and it sounds different.
-- **Finish a level.** The way you moved becomes a melody. The ending is played on the melodies you made getting there.
+- **Finish a level.** The way you moved becomes a melody. When the last bell is rung, all twenty are played back to you as one piece of music, and nobody else's will sound the same.
 - **Go back to a finished level** and walk its Echo: a new level grown from that melody.
 - **Hum with your own voice.** In Options, set *Hum with* to *Your own voice*, and do it for real.
 

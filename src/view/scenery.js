@@ -23,7 +23,7 @@ export function buildScenery(r, world, o) {
   // caves get a back wall
   const runs = []; for (const c of caves) { const l = runs[runs.length - 1]; if (l && Math.abs(l[1] - c[0]) < .1 && Math.abs(l[2] - c[2]) < 5) { l[1] = c[1]; l[2] = Math.min(l[2], c[2]); l[3] = Math.max(l[3], c[3]); } else runs.push([...c]); } for (const c of runs) raw(caveWall(c[0] - 3, c[1] + 3, c[2] - 12, c[3] + 5, seed), null, false);
   const inCave = x => runs.some(c => x > c[0] - 2 && x < c[1] + 2);
-  const scatter = (n, z0, z1, f) => { for (let i = 0; i < n; i++) { const z = -(z0 + (z1 - z0) * R() ** .8), x = x0 + 30 + R() * (x1 - x0 - 60); f(x, Y(x, z), z, i); } }; const L = w / 100;
+  const scatter = (n, z0, z1, f) => { for (let i = 0; i < n; i++) { const z = -(z0 + (z1 - z0) * R() ** .8), x = x0 + 30 + R() * (x1 - x0 - 60); if (!o.clear?.(x, z)) f(x, Y(x, z), z, i); } }; const L = w / 100;
   const T = (x, y, z, s = 1, rz = 0, rx = 0, ry = R() * TAU) => M.trs(x, y, z, rx, ry, rz, s);
   if (world === 1) {
     scatter(34 * L, 9, 24, (x, y, z) => put('tree', T(x, y - .4, z, .8 + R() * .6, (R() - .5) * .12), [.8 + R() * .3, .85 + R() * .25, .8])); scatter(46 * L, 26, 60, (x, y, z) => put('tree', T(x, y - .6, z, 1.1 + R()), [.7, .85, .8])); scatter(26 * L, 6.5, 14, (x, y, z) => put('bellflower', T(x, y - .2, z, .6 + R() * .7, 0, 0, R() * .8 - .4))); scatter(60 * L, 5.5, 12, (x, y, z) => put('fern', T(x, y, z, 1 + R() * 1.4))); scatter(5 * L, 13, 24, (x, y, z) => put('hut', T(x, y - .2, z, 1.2, 0, 0, R() - .5))); scatter(4 * L, 34, 55, (x, y, z) => put('ringBig', T(x, y + 6, z, 1.6, 0, .2, R() - .5), [.6, .75, .6], [0, 1, .9]));

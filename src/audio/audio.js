@@ -76,8 +76,16 @@ export class Audio {
     const div = 4 / s.arpDiv * 2; if (L > .2 && Math.floor(i / div) !== Math.floor((i - 1) / div)) { const k = Math.floor(i / div), a = s.arp[k % s.arp.length]; this.inst(s.arpI, N(ch + a) + (s.root < 56 ? 12 : 0), t, sp * div * 1.6, .1 + .05 * L + (k % s.arp.length ? 0 : .04)); }
     if (s.bass && L > .42 && b % 2 === 0 && s.bass[b / 2]) this.inst('bass', N(ch) - 24 + (s.root < 56 ? 12 : 0), t, sp * 3.5, .26 * L);
     if (s.drums && L > .55) this.drum(this.boss ? 'boss' : s.drums, i, t, .5 * L);
+    if (s.peal) { for (const n of s.peal) if (n.s === i) { const m = N(n.d) + (s.root < 58 ? 12 : 0); this.inst('bell', m, t, 1, .5); this.inst(s.lead, m, t, sp * n.len * 1.1, .24); } if (i > s.last) this.song = null; return; }
     const cyc = bar % 16; if (L > .3 && (cyc >= 4 && cyc < 8 || cyc >= 12) || this.boss && cyc % 4 < 2) { const beat = (i % 64) / 4; for (const [q, d, l] of THEME) if (Math.abs(q - beat) < .01) this.inst(s.lead, N(d) + (s.root < 56 ? 24 : s.root < 60 ? 12 : 0), t, l * sp * 4 * 1.05, .2 + .08 * L); }
   }
+  // The finale: a world's own band playing the player's tunes. notes = [{ s: sixteenth, d: degree, len }]
+  chords(w) { return SONGS[w].ch; }
+  // where the finale's music has got to, in seconds, so that the picture can follow the sound
+  clock() { const s = this.song; return this.c?.state === 'running' && s?.peal ? this.pos * 15 / s.bpm - (this.next - this.c.currentTime) : undefined; }
+  // the last note of the theme, played nowhere but at the end
+  home() { if (!this.c) return; const t = this.c.currentTime + .01; this.bell(146.8, t, .9, 9); this.bell(293.7, t + .02, .5, 8); for (const m of [50, 57, 62, 66, 69]) this.inst('warm', m, t, 7, .17); }
+  peal(w, notes, bpm) { if (!this.c) return; this.want = null; this.song = { ...SONGS[w], bpm, peal: notes, last: notes.length ? notes[notes.length - 1].s + 16 : 0 }; this.pos = 0; this.next = this.c.currentTime + .1; this.layer = 1; this.boss = 0; }
   // Play the finished journey back as a melody: notes = [[beat, degree], ...]
   melody(notes, { world = 1, bpm = 150, inst = 'music', delay = .3, resolve = false, vol = .3 } = {}) { if (!this.c) return 0; const s = SONGS[world], t0 = this.c.currentTime + delay, q = 60 / bpm; let end = 0; for (const [b, d] of notes) { this.inst(inst, deg(s.root + (s.root < 58 ? 12 : 0), s.sc, d), t0 + b * q, q * 2.2, vol, this.sfxB); end = Math.max(end, b); } if (resolve) this.bell(hz(s.root), t0 + (end + 2) * q, .5, 6); return delay + (end + 2) * q; }
   chime(world, d, v = .3) { if (!this.c) return; const s = SONGS[world]; this.bell(hz(deg(s.root + (s.root < 58 ? 12 : 0), s.sc, d)), this.c.currentTime + .005, v, 2.6); }

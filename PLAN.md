@@ -88,6 +88,7 @@ Zero dependencies, plain ES modules, no build step. `src/sim` never touches the 
 - [x] Animated title screen leading into play
 - [x] World map, HUD, pause, settings, saves
 - [x] Cutscenes: opening, four interludes, reveal, ending
+- [x] The peal: after the ending, the player's own twenty melodies are scored for each world's band and rung on one stave through all five worlds, then sunrise on the cliff where the opening ended
 - [x] Music and sound
 
 ### 6 Release and polish
