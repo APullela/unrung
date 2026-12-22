@@ -108,10 +108,15 @@ export class Renderer {
   // One call lights both the 3D scene and the 2D global illumination. src = emitter radius in the play plane.
   light(x, y, z, r, c, k = 1, src = .3) { this.lights.push({ x, y, z, r, c, k, src }); }
   terrainTex(w, h, data) { const gl = this.gl; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); if (!this.terr || this.tw !== w || this.th !== h) { this.free(this.terr); this.terr = this.tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, data); this.tw = w; this.th = h; } else { gl.bindTexture(gl.TEXTURE_2D, this.terr); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, data); } }
+  // Colour that stays: one byte per half unit of the level
+  paintTex(q, w, h, data) { const gl = this.gl; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); if (!q.t) q.t = this.tex(w, h, gl.R8, gl.RED, gl.UNSIGNED_BYTE, data); else { gl.bindTexture(gl.TEXTURE_2D, q.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RED, gl.UNSIGNED_BYTE, data); } }
   // Dynamic water and lava mesh: float data [x,y,z, isTop, normalUp, kind(1 water,0 lava), depth]
   waterMesh(verts, idx) { const gl = this.gl; if (!this.wvao) { this.wvao = gl.createVertexArray(); this.wvb = gl.createBuffer(); this.wib = gl.createBuffer(); gl.bindVertexArray(this.wvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.wvb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.wib); gl.bindVertexArray(null); } gl.bindVertexArray(this.wvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.wvb); gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.DYNAMIC_DRAW); this.wn = idx.length; gl.bindVertexArray(null); }
 
   pass(rt, name, vals, blend) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, rt ? rt.f : null); gl.viewport(0, 0, rt ? rt.w : this.canvas.width, rt ? rt.h : this.canvas.height); gl.disable(gl.DEPTH_TEST); if (blend) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); } else gl.disable(gl.BLEND); this.use(name, vals); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+
+  // Every scene starts in silence, with no ripples or wet paint left over from the last one
+  silence() { const gl = this.gl; for (const w of this.wave) { gl.bindFramebuffer(gl.FRAMEBUFFER, w.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } this.waveSrc.length = 0; this.waveOrg = null; }
 
   lightSim(steps) {
     const gl = this.gl, [gw, gh] = this.q.gi; if (!this.terr || !this.fx.gi) return;
@@ -152,10 +157,10 @@ export class Renderer {
     if (doRays) this.pass(this.rays, 'rays', { uT: this.main.t, uDepth: D, uSun: [...sunV, sk * .55] });
     const B = this.bloom; B.forEach((b, i) => this.pass(b, 'down', { uT: i ? B[i - 1].t : scene, uPx: i ? [1 / B[i - 1].w, 1 / B[i - 1].h] : [1 / w, 1 / h], uTh: i ? 0 : 1.05 })); for (let i = B.length - 2; i >= 0; i--) this.pass(B[i], 'up', { uT: B[i + 1].t, uPx: [1 / B[i + 1].w, 1 / B[i + 1].h], uK: .72 }, true);
     const cols = new Float32Array(40); this.cols.slice(-10).forEach((c, i) => cols.set(c, i * 4)); const sh = new Float32Array(16); this.shocks.slice(0, 4).forEach((s, i) => { const q = M.pt(vp, [s.x, s.y, 0]); sh.set([q[0] / q[3] * .5 + .5, q[1] / q[3] * .5 + .5, s.r * proj[5] * .5 / q[3], s.k], i * 4); });
-    this.pass(this.ldr, 'comp', { uInk: env.ink || [1.15, .8], uBoil: this.calm ? 0 : 1, uT: scene, uAO: this.q.ssao ? this.ao[0].t : this.white, uBloom: B[0].t, uRays: doRays ? this.rays.t : this.black, uDepth: D, uGI: this.giTex || this.black, uWave: this.wave[this.wi].t, uHush: fx.hush, uFade: fx.fade, uFadeC: fx.fadeC, uAb: fx.ab, uVig: fx.vig, uMist: this.terr && fx.gi ? fx.mist : 0, uSat: fx.sat, uFlash: fx.flash, uSlow: fx.slow, uRew: fx.rew, uExp: fx.exp * (env.exp ?? 1), uCols: cols, uNC: Math.min(10, this.cols.length), uShG: env.shG, uHiG: env.hiG, uShock: sh, uAsp: [asp, 1] });
+    this.pass(this.ldr, 'comp', { uInk: env.ink || [1.15, .8], uBoil: this.calm ? 0 : 1, uTide: this.tide ?? -999, uPaint: this.paint?.t || this.black, uPtS: this.paint?.s || [1, 1], uT: scene, uAO: this.q.ssao ? this.ao[0].t : this.white, uBloom: B[0].t, uRays: doRays ? this.rays.t : this.black, uDepth: D, uGI: this.giTex || this.black, uWave: this.wave[this.wi].t, uHush: fx.hush, uFade: fx.fade, uFadeC: fx.fadeC, uAb: fx.ab, uVig: fx.vig, uMist: this.terr && fx.gi ? fx.mist : 0, uSat: fx.sat, uFlash: fx.flash, uSlow: fx.slow, uRew: fx.rew, uExp: fx.exp * (env.exp ?? 1), uCols: cols, uNC: Math.min(10, this.cols.length), uShG: env.shG, uHiG: env.hiG, uShock: sh, uAsp: [asp, 1] });
     this.pass(null, 'fxaa', { uT: this.ldr.t, uPx: [1 / w, 1 / h] });
     this.discard();
   }
-  discard() { this.lights.length = 0; this.nParts = 0; this.wn = 0; for (const b of this.batches.values()) { b.n = 0; b.up = 0; b.dis = 0; } }
+  discard() { this.tide = this.paint = null; this.lights.length = 0; this.nParts = 0; this.wn = 0; for (const b of this.batches.values()) { b.n = 0; b.up = 0; b.dis = 0; } }
   project(x, y, z = 0) { const q = M.pt(this.vp, [x, y, z]); return [q[0] / q[3] * .5 + .5, .5 - q[1] / q[3] * .5, q[3]]; }
 }

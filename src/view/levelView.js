@@ -13,9 +13,10 @@ export class LevelView {
   constructor(r, sim) {
     this.r = r; this.sim = sim; this.world = sim.level.world; this.env = ENV[this.world]; this.fx = new Fx(); this.pim = new PimRig(); this.ditto = new DittoRig(); this.t = 0; this.shake = 0; this.cam = { x: sim.p.x, y: sim.p.y + 1.5, d: 14.5 }; this.cols = []; this.shocks = []; this.e = new Map(); this.springs = new Map(); this.flash = 0; this.fadeIn = 1; this.hitStop = 0; this.lastPush = 0; this.trail = [];
     this.scen = buildScenery(r, this.world, { path: sim.level.path, w: sim.level.w, caves: sim.level.caves, terrain: sim.terrain, seed: sim.level.seed }); this.chunks = new Map(); this.crystals = null; this.rebuild(null); sim.terrain.dirty.length = 0; this.restored = 0; this.sys = 0;
-    this.pim.update(1 / 60, this.pState(1)); this.hushAmt = sim.opts.hush ?? 1;
+    this.pim.update(1 / 60, this.pState(1)); this.hushAmt = sim.opts.hush ?? 1; this.led = sim.level.id !== '1-1'; this.tide = this.tideTo = this.led ? sim.p.x + 13 : -60; // the first level starts wholly in the Hush, and nothing follows Pim until its first bell has rung
+    const T = sim.terrain; this.pt = { w: T.w, h: T.h, a: new Uint8Array(T.w * T.h), s: [T.w * CELL, T.h * CELL], dirty: 1 }; this.blobs = []; r.silence();
   }
-  free() { this.scen.free(); for (const c of this.chunks.values()) if (c) { this.r.freeStatics(c.s); this.r.freeMesh(c.m); } this.r.terr = (this.r.free(this.r.terr), null); }
+  free() { this.scen.free(); for (const c of this.chunks.values()) if (c) { this.r.freeStatics(c.s); this.r.freeMesh(c.m); } this.r.terr = (this.r.free(this.r.terr), null); this.r.free(this.pt.t); }
   pState(a) { const p = this.sim.p; return { x: lerp(p.lx ?? p.x, p.x, a), y: lerp(p.ly ?? p.y, p.y, a), vx: p.vx - (p.rideV || 0), vy: p.vy, g: p.g, face: p.face, anim: p.anim, animT: p.animT, hum: p.humT > .35 ? 1 : 0, stepped: 0 }; }
   rebuild(rects) {
     const T = this.sim.terrain, r = this.r, set = new Set(); if (!rects) for (let y = 0; y < T.h; y += CH) for (let x = 0; x < T.w; x += CH) set.add(x + ',' + y); else for (const q of rects) { if (!q) return this.rebuild(null); for (let y = Math.floor((q[1] * 2 - 4) / CH); y <= Math.floor((q[3] * 2 + 4) / CH); y++) for (let x = Math.floor((q[0] * 2 - 4) / CH); x <= Math.floor((q[2] * 2 + 4) / CH); x++) if (x >= 0 && y >= 0 && x * CH < T.w && y * CH < T.h) set.add(x * CH + ',' + y * CH); }
@@ -35,17 +36,17 @@ export class LevelView {
       case 'poundStart': fx.ring(x, y, .8, hot, .25); break;
       case 'blast': { this.shake = Math.max(this.shake, ev.src === 'p' ? .5 : .4); shock(1.2, 12); wave(1.6, 3); fx.glow(x, y, 14, [6, 2.6, .7], { v: 8, s: .4, l: .4 }); fx.sparks(x, y, 26, [6, 3, .9], 13); fx.dust(x, y, 16, [.4, .32, .26], { v: 5, s: .5, s1: 1.7, l: 1.3 }); for (const c of ev.cells.slice(0, 60)) fx.add({ x: c.x, y: c.y, z: Math.random(), vx: (c.x - x) * 4 + Math.random() * 3 - 1.5, vy: (c.y - y) * 4 + 5 + Math.random() * 4, g: 26, s: .16, sh: 2, c: [.35, .25, .17], a: 1, l: 1 }); break; }
       case 'shatter': shock(1); wave(1, 2.4); this.shake = Math.max(this.shake, .3); { const near = this.cryst.filter(c => this.sim.terrain.at(Math.floor(c[0] * 2), Math.floor(c[1] * 2)) !== CRYSTAL); for (const c of near.slice(0, 150)) fx.burst(3, c[0], c[1], { sh: 1, stretch: 1, s: .09, c: [1.4, 2.2, 3], v: 7, g: 16, l: .9, jit: .2 }); } break;
-      case 'note': fx.glow(x, y, 9, [3, 2.2, .7], { v: 3, s: .1 }); fx.ring(x, y, .7, [2.4, 1.7, .5], .3); wave(.5, .5); break;
-      case 'mote': fx.glow(x, y, 40, [1, 3, 2.6], { v: 6, s: .16, l: 1.3 }); shock(.8); wave(1, 2); break;
-      case 'heart': fx.glow(x, y, 14, [3, .9, .6]); break;
-      case 'check': this.cols.push({ x, y, r: 0, to: 24 }); fx.glow(x, y, 30, hot, { v: 6, l: 1.2 }); fx.ring(x, y, 3, hot, .8); shock(1); wave(1.4, 3); break;
+      case 'note': this.paint(x, y, 5.5); fx.glow(x, y, 9, [3, 2.2, .7], { v: 3, s: .1 }); fx.ring(x, y, .7, [2.4, 1.7, .5], .3); wave(.5, .5); break;
+      case 'mote': this.paint(x, y, 11); fx.glow(x, y, 40, [1, 3, 2.6], { v: 6, s: .16, l: 1.3 }); shock(.8); wave(1, 2); break;
+      case 'heart': this.paint(x, y, 6); fx.glow(x, y, 14, [3, .9, .6]); break;
+      case 'check': this.cols.push({ x, y, r: 0, to: 30 }); this.tideTo = Math.max(this.tideTo, x + 18); this.led = 1; fx.glow(x, y, 30, hot, { v: 6, l: 1.2 }); fx.ring(x, y, 3, hot, .8); shock(1); wave(1.4, 3); break;
       case 'goal': this.cols.push({ x, y, r: 0, to: 140, v: 26 }); fx.glow(x, y, 90, [4, 2.8, 1.1], { v: 11, l: 2, s: .2 }); shock(1.6, 14); shock(1, 7); wave(2, 3); this.shake = .5; this.flash = .35; this.won = 1; break;
       case 'ability': this.cols.push({ x, y, r: 0, to: 18 }); fx.glow(x, y, 70, [4, 3, 1.4], { v: 8, l: 1.6 }); shock(1.3); wave(1.6, 3); this.flash = .22; break;
-      case 'bell': this.bloomAt(x, y, 9); shock(.6); wave(1, 2); fx.ring(x, y - .3, 2, hot, .6); fx.glow(x, y - .3, 12, hot); break;
+      case 'bell': this.paint(x, y, 13); shock(.6); wave(1, 2); fx.ring(x, y - .3, 2, hot, .6); fx.glow(x, y - .3, 12, hot); break;
       case 'hurt': this.shake = .55; this.flash = .1; this.hitStop = .07; fx.sparks(x, y, 20, [4, 1.2, .8], 9); break;
       case 'die': fx.glow(x, y, 50, [2.4, 1.7, .9], { v: 7, l: 1.4 }); shock(1); this.deadFx = 1; break;
       case 'respawn': this.pim.init = false; this.deadFx = 0; fx.glow(x, y, 20, hot); break;
-      case 'kill': fx.dust(x, y, 12, [.12, .1, .16], { v: 5, s: .35, s1: 1 }); fx.glow(x, y, 16, hot, { v: 6 }); this.hitStop = Math.max(this.hitStop, .05); this.shake = Math.max(this.shake, .25); wave(.8, 1.2); this.bloomAt(x, y, 7); break;
+      case 'kill': fx.dust(x, y, 12, [.12, .1, .16], { v: 5, s: .35, s1: 1 }); fx.glow(x, y, 16, hot, { v: 6 }); this.hitStop = Math.max(this.hitStop, .05); this.shake = Math.max(this.shake, .25); wave(.8, 1.2); this.paint(x, y, 8); break;
       case 'hit': case 'stun': fx.sparks(x, y, 10, hot, 6); break;
       case 'pop': fx.glow(x, y, 7, ev.k === 'slag' ? [4, 1.6, .4] : [1.4, .9, 2.4], { v: 3, s: .12 }); break;
       case 'splashIn': case 'splashOut': { const n = 8 + ev.v * 1.6; fx.burst(n, x, y + .3, { sh: 6, s: .08, c: [.7, 1.1, 1.1], v: 3 + ev.v * .4, ang: Math.PI / 2, spread: .7, g: 16, l: .7 }); this.splash(x, ev.t === 'splashIn' ? -ev.v * .16 : ev.v * .1); break; }
@@ -65,7 +66,16 @@ export class LevelView {
       case 'rewindOff': shock(1.2); wave(1.4, 2.5); fx.glow(x, y, 24, [1.2, 1.8, 3]); break;
     }
   }
-  bloomAt(x, y, to) { const near = this.cols.find(c => Math.hypot(c.x - x, c.y - y) < 6 && c.to >= to); if (!near) { if (this.cols.length > 9) { const i = this.cols.findIndex(c => c.to < 12); if (i >= 0) this.cols.splice(i, 1); } this.cols.push({ x, y, r: 0, to }); } }
+  // Notes, bells and freed creatures leave colour that never dries. Each spreads like a drop on wet paper.
+  paint(x, y, to) { this.blobs.push({ x, y, r: 0, to }); }
+  grow(dt) {
+    if (!this.blobs.length) return; const { w, h, a } = this.pt;
+    for (const b of this.blobs) {
+      b.r = Math.min(b.to, b.r + 11 * dt * (1.12 - b.r / b.to)); const R = b.r / CELL, X = b.x / CELL - .5, Y = b.y / CELL - .5, soft = Math.min(R, 3.2 / CELL);
+      for (let j = Math.max(0, Math.ceil(Y - R)); j <= Math.min(h - 1, Y + R); j++) for (let i = Math.max(0, Math.ceil(X - R)); i <= Math.min(w - 1, X + R); i++) { const v = Math.min(1, (R - Math.hypot(i - X, j - Y)) / soft) * 255; if (v > a[j * w + i]) a[j * w + i] = v; }
+    }
+    this.blobs = this.blobs.filter(b => b.r < b.to); this.pt.dirty = 1;
+  }
   splash(x, v) { for (const [e, S] of this.springs) if (x > e.x && x < e.x + e.w) { const i = clamp(Math.floor((x - e.x) * 4), 1, S.h.length - 2); for (let k = -2; k <= 2; k++) if (S.v[i + k] !== undefined) S.v[i + k] += v * (3 - Math.abs(k)); } }
 
   update(dt, alpha, sdt) {
@@ -75,6 +85,7 @@ export class LevelView {
     this.ditto.update(dt, st.x - p.face * 1.1, st.y + 1.15 * p.g);
     this.shake = Math.max(0, this.shake - dt * 1.9); this.flash = Math.max(0, this.flash - dt * 1.4);
     for (const c of this.cols) c.r = Math.min(c.to, c.r + (c.v || 13) * dt * (1 - c.r / c.to * .6)); for (const q of this.shocks) { q.r += q.s * 1.6 * dt; q.k -= dt * 1.7; } this.shocks = this.shocks.filter(q => q.k > 0).slice(-4);
+    if (this.led) this.tideTo = Math.max(this.tideTo, p.x - 2.5); this.grow(dt); if (s.boss && s.boss.st !== 'sleep') { const A = s.level.arena; this.tideTo = Math.max(this.tideTo, lerp(A.x0 + 6, A.x1 + 8, 1 - s.boss.hp / s.boss.max)); } this.tide = damp(this.tide, this.tideTo, this.tideTo - this.tide > 60 ? 6 : 1.7, dt); // a beaten boss gives the arena its colour back blow by blow
     if (this.bossGone) this.bossGone.t += dt;
     // running dust, wall sparks and dash trail
     if (p.anim === 'run' && Math.abs(p.vx) > 6 && Math.random() < dt * 9) this.fx.dust(p.x - p.face * .2, p.y - .5 * p.g, 1, undefined, { v: .7, s: .16, s1: .45 }); if (p.anim === 'slide' && Math.random() < dt * 24) this.fx.dust(p.x + p.wall * .3, p.y + .1, 1, undefined, { v: .6, s: .1, s1: .35 }); if (p.dashT > 0) this.fx.glow(st.x, st.y, 2, KEYC[this.world].map(v => v * 2.4), { v: .8, s: .24, l: .35 }); if (p.pound) this.fx.sparks(st.x, st.y + .4, 2, [4, 2.4, .9], 3, 0); if (p.swim && Math.random() < dt * 7) this.fx.add({ x: st.x, y: st.y + .4, z: .2, vy: 1.4, s: .06, sh: 6, c: [.6, 1, 1], a: .7, l: 1.2, w: 3 });
@@ -138,7 +149,7 @@ export class LevelView {
     for (const z of s.zones) { if (z.ch && !!s.ch[z.ch] === !!z.inv) continue; if (z.x1 < this.cam.x - view || z.x0 > this.cam.x + view) continue; const n = Math.min(90, (z.x1 - z.x0) * (z.y1 - z.y0) * .16), W = z.x1 - z.x0, H = z.y1 - z.y0, vx = (z.ax || 0) * .3, vy = (z.ay || 0) * .22 + (z.g === -1 ? 3 : 0); for (let i = 0; i < n; i++) { const a = hash2(i, 3), b = hash2(i, 9), sp = .6 + hash2(i, 5); const X = z.x0 + (((a * W + t * vx * sp) % W) + W) % W, Y = z.y0 + (((b * H + t * vy * sp + (z.g === 0 ? Math.sin(t * .5 + i) : 0)) % H) + H) % H; const str = Math.abs(vy) + Math.abs(vx) > 1; r.part(X, Y, a * 3 - 1.5, str ? .045 : .07, .8, .75, 1.5, .55, Math.abs(vx) > Math.abs(vy) ? 0 : Math.PI / 2, str ? 1 : 0, str ? 6 : 1); } }
     if (this.bossGone && this.bossGone.t < 1.6) { const b = s.ents.find(e => e.type === 'boss'); if (b) this.drawBoss(b, b.x, b.y, (n, m, c, ex) => r.draw(mesh(r, n), m, c, [this.bossGone.t / 1.6 * .85 + .01, -1, 0, 1 - this.bossGone.t]), at, t); }
     this.water(); ambient(r, this.world, [this.cam.x, this.cam.y], this.wt * 1, 1); this.fx.update(this.fdt || 1 / 60, r, (this.fdt || 1 / 60) * Math.max(.1, s.ts));
-    r.cols = this.cols.map((c, i) => [c.x, c.y, c.r, i * 7.3]); r.shocks = this.shocks; const F = r.fx; F.hush = this.hushAmt; F.slow = damp(F.slow, p.slowing ? 1 : 0, 9, 1 / 60); F.rew = damp(F.rew, s.rewinding ? 1 : 0, 12, 1 / 60); F.flash = this.flash; F.ab = this.shake * this.shake * .006; F.dof = [this.cam.d, 9, .7]; F.mist = .1; F.gi = 1.1;
+    r.cols = this.cols.map((c, i) => [c.x, c.y, c.r, i * 7.3]); r.shocks = this.shocks; r.tide = this.tide; if (this.pt.dirty) { r.paintTex(this.pt, this.pt.w, this.pt.h, this.pt.a); this.pt.dirty = 0; } r.paint = this.pt; const F = r.fx; F.hush = this.hushAmt; F.slow = damp(F.slow, p.slowing ? 1 : 0, 9, 1 / 60); F.rew = damp(F.rew, s.rewinding ? 1 : 0, 12, 1 / 60); F.flash = this.flash; F.ab = this.shake * this.shake * .006; F.dof = [this.cam.d, 9, .7]; F.mist = .1; F.gi = 1.1;
     return { cam, env: this.env, statics: this.visible(), o: { focus: [this.cam.x, this.cam.y, 0], push: [pl.x, pl.y - .4, 0, clamp(Math.abs(p.vx) * .07 + .2, 0, .7)], shadowR: 26, waveSteps: 4, keep: .9 } };
   }
   visible() { const o = [...this.scen.statics]; for (const c of this.chunks.values()) if (c && Math.abs((c.s.x0 + c.s.x1) / 2 - this.cam.x) < 40 && Math.abs((c.s.y0 + c.s.y1) / 2 - this.cam.y) < 34) o.push(c.s); return o; }
