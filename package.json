@@ -1,0 +1,14 @@
+{
+  "name": "unrung",
+  "version": "0.1.0",
+  "description": "An original platformer about a bell that has never been rung. Custom WebGL2 engine, zero dependencies.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/",
+    "solve": "node tools/solve.mjs",
+    "shoot": "node tools/shoot.mjs"
+  },
+  "engines": { "node": ">=18" }
+}
