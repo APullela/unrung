@@ -20,6 +20,7 @@ export function solve(id, { time = 60, seed = 1, hp = 4 } = {}) {
   const key = () => { const p = s.p; let c = ''; for (const k in s.ch) if (s.ch[k]) c += k; return `${Math.floor(p.x / 1.5)},${Math.floor(p.y / 1.5)},${p.g},${s.has.size},${c},${s.of('ghost').length ? 1 : 0},${s.boss ? s.boss.hp + s.boss.st + p.hp : ''}`; };
   const score = () => dist(s.p.x, s.p.y) + (s.boss ? (s.boss.dead ? 0 : 500 + s.boss.hp * 100 - s.p.hp * 12) : 0) - (s.of('ghost').length ? 15 : 0) - s.has.size * 5;
   const add = trail => { const k = key(), c = cells.get(k), sc = score(); if (c && (c.sc <= sc && c.t <= s.t)) return; if (c) { c.st = save(s); c.sc = sc; c.t = s.t; c.trail = trail; return; } cells.set(k, { st: save(s), sc, n: 0, t: s.t, trail }); if (sc < best) { best = sc; bestAt = { x: +s.p.x.toFixed(1), y: +s.p.y.toFixed(1), hp: s.p.hp, boss: s.boss?.hp, ch: { ...s.ch } }; } };
+  if (dist(s.p.x, s.p.y) >= 1e9) return { ok: false, id, why: 'the goal is sealed off from the start' };
   add(null);
   const macro = () => {
     const h = s.has, m = { x: R() < .72 ? 1 : R() < .55 ? -1 : 0, y: R() < .55 ? 0 : R() < .7 ? 1 : -1, n: 6 + Math.floor(R() * 26), jump: R() < .6, act: '' };

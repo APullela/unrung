@@ -14,14 +14,14 @@ export const w3 = [
 
   () => new Level({ id: '3-2', name: 'Soft Ground', world: 3, seed: 32, h: 70, y0: 50, abilities: [...A, 'grapple'] })
     .start(8).ground(5).shrine(-2, 'pound').hint(1, ['↓', 'C'], 'In the air, slam down. Weak stone will not hold')
-    .ground(8).rect(-6, -10, 5, 10, 'air').rect(-6, -1.5, 5, 1.5, 'brittle').rect(-6, -6, 5, 1.5, 'brittle').rect(-1, 0, 1, 20, 'rock').notes(3, -5, -3, 3)
+    .ground(8).rect(-6, -10, 5, 10, 'air').rect(-6, -1.5, 5, 1.5, 'brittle').rect(-6, -6, 5, 1.5, 'brittle').rect(-1, 0, 1, 20, 'rock').rect(-1, -10, 1, 4, 'air').notes(3, -5, -3, 3)
     // passage right at -10
     .down(10).roof(6).ground(10).foe('cinder', -4).foe('cinder', -2).check(-8).rect(-1, 0, 1, 6, 'brittle').ground(8).foe('mute', -4).talk(-6, [P, 'The ground here has given up.'], [D, 'Given up?'], [P, 'We have not.'], [D, 'We have not!'])
-    .ground(8).rect(-6, -12, 5, 12, 'air').rect(-6, -1.5, 5, 1.5, 'brittle').rect(-6, -5, 5, 1, 'brittle').rect(-6, -9, 5, 1, 'brittle').rect(-1, 0, 1, 6).mote(-8.5, -7.6).rect(-10, -8.6, 4, 2, 'air').notes(3, -5, -4, 3)
+    .ground(8).rect(-6, -12, 5, 12, 'air').rect(-6, -1.5, 5, 1.5, 'brittle').rect(-6, -5, 5, 1, 'brittle').rect(-6, -9, 5, 1, 'brittle').rect(-1, 0, 1, 6).rect(-1, -12, 1, 3, 'air').mote(-8.5, -7.6).rect(-10, -8.6, 4, 2, 'air').notes(3, -5, -4, 3)
     .down(12).ground(9).check(-6).gap(14, { floor: 6, lava: 3 }).crumble(-10.5, 0).crumble(-6.5, .4).crumble(-3, 0).notes(4, -10, 2, 7)
     .ground(6).foe('spitter', -1.5, .6, { k: 'slag' }).ground(12).rect(-12, 0, 12, 3, 'brittle').mote(-5, .8).rect(-6, .2, 2, 1.4, 'air').notes(4, -10, 4, 8)
     .roof(12).ground(5).check(-3).up(5).ground(5).foe('cinder', -2).gap(18, { floor: 10, lava: 6 }).hook(-13, 6).hook(-5, 6).put('grind', -9, 1, { r: .8, py: 4, per: 2.6 }).notes(4, -12, 2, 8)
-    .ground(7).foe('cinder', -2).roof(0).ground(8).rect(-6, -8, 5, 8, 'air').rect(-6, -1, 5, 1, 'brittle').rect(-1, 0, 1, 30).mote(-7.2, -6.8).rect(-8, -8, 2, 2.5, 'air')
+    .ground(7).foe('cinder', -2).roof(0).ground(8).rect(-6, -8, 5, 8, 'air').rect(-6, -1, 5, 1, 'brittle').rect(-1, 0, 1, 30).rect(-1, -8, 1, 4, 'air').mote(-7.2, -6.8).rect(-8, -8, 2, 2.5, 'air')
     .down(8).roof(7).ground(8).check(-5).belt(-3, 3, 5).ground(10).belt(-10, 10, 5).put('grind', -6, 0, { r: .8 }).put('grind', -1, 0, { r: .8 }).ground(6).roof(0).goal().done(),
 
   () => new Level({ id: '3-3', name: 'Quench', world: 3, seed: 33, h: 74, y0: 14, abilities: [...A, 'grapple', 'pound'] })
@@ -30,7 +30,7 @@ export const w3 = [
     .ground(6).hint(-3, ['C'], 'Water turns lava to stone')
     .gap(26, { floor: 5, lava: 2 }).rect(-23, 5, 18, 1).rect(-23, 5, 1, 7).rect(-6, 6, 1, 1.5, 'crystal').rect(-6, 7.5, 1, 4.5).rect(-24, 6, 1, 1.5, 'air').rect(-23, 6, 1, 1.5, 'crystal').flow(-26, -3, 26, 16, 'water', [-22, 6, 16, 5]).notes(6, -24, .6, 22)
     .ground(6).check(-3).foe('spitter', 1, .6, { k: 'slag' }).ground(6).gap(16, { floor: 9, lava: 5 }).mover(-13, 0, 4, 0, 3.4, 2.4).hook(-4, 5.5).put('grind', -8, 3, { r: .8, px: 4, per: 3 }).mote(-7, 6.6)
-    .ground(6).foe('cinder', -2).rect(0, 0, 2, 5, 'brittle').rect(0, 5, 2, 60).ground(9).check(-3)
+    .ground(6).foe('cinder', -2).hint(-3, ['↓', 'C'], 'Slam beside the weak stone').rect(0, 0, 1.5, 3.5, 'brittle').rect(0, 3.5, 1.5, 60).ground(9).check(-3)
     .talk(-1, [P, 'It is getting warmer.'], [D, 'Warmer...'], [P, 'Climb. Climb!'], [D, 'CLIMB!'])
     // rising lava escape
     .put('trig', 3, 0, { ch: 'rise', w: 1 }).ground(5).gap(16, { floor: 3, lava: 2.4, pool: { ch: 'rise', alt: 42, rate: 1.75 } })

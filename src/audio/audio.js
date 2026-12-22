@@ -19,14 +19,14 @@ export class Audio {
   start() {
     if (this.c) { this.c.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C();
     const G = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }; const lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 5; lim.release.value = .2; lim.connect(c.destination); this.master = G(this.vol.master, lim);
-    this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.connect(this.master); this.music = G(this.vol.music * .5, this.lp); this.sfxB = G(this.vol.sfx, this.master);
+    this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.connect(this.master); this.music = G(this.vol.music * 1.05, this.lp); this.sfxB = G(this.vol.sfx, this.master);
     const ir = (len, dec, dark) => { const n = c.sampleRate * len | 0, b = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let l = 0; for (let i = 0; i < n; i++) { const t = i / n; l += (Math.random() * 2 - 1 - l) * (1 - t * dark); d[i] = l * (1 - t) ** dec; } } return b; };
     const conv = (b, g) => { const v = c.createConvolver(); v.buffer = b; const o = G(g, this.master); v.connect(o); return { in: v, out: o }; }; this.hall = conv(ir(3.8, 2.6, .85), .32); this.room = conv(ir(.7, 3, .6), .2); this.mSend = G(.35); this.music.connect(this.mSend); this.mSend.connect(this.hall.in); this.sSend = G(.35); this.sfxB.connect(this.sSend); this.sSend.connect(this.hall.in); this.sSend.connect(this.room.in);
     // slap echo whose delay is the measured distance to the walls
     this.dly = c.createDelay(1.2); this.dly.delayTime.value = .12; this.fb = G(.25); this.dOut = G(0, this.master); this.sSend.connect(this.dly); this.dly.connect(this.fb); this.fb.connect(this.dly); this.dly.connect(this.dOut);
     const n = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noise = n; this.wind = this.loopNoise(300, .7); setInterval(() => this.tick(), 40); if (this.want) this.play(this.want);
   }
-  setVol(k, v) { this.vol[k] = v; if (!this.c) return; const t = this.c.currentTime; this.master.gain.setTargetAtTime(this.vol.master, t, .05); this.music.gain.setTargetAtTime(this.vol.music * .5, t, .05); this.sfxB.gain.setTargetAtTime(this.vol.sfx, t, .05); }
+  setVol(k, v) { this.vol[k] = v; if (!this.c) return; const t = this.c.currentTime; this.master.gain.setTargetAtTime(this.vol.master, t, .05); this.music.gain.setTargetAtTime(this.vol.music * 1.05, t, .05); this.sfxB.gain.setTargetAtTime(this.vol.sfx, t, .05); }
   loopNoise(f, q) { const c = this.c, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(this.sfxB); s.start(); return { b, g }; }
   // ---- voices ----
   osc(type, f, t, dur, peak, { a = .005, out = this.sfxB, f1, ft = dur, det = 0, pan = 0, lp, lp1, sus = 0 } = {}) {

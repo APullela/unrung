@@ -7,7 +7,8 @@ export class Terrain {
   constructor(w, h) { this.w = w * 2; this.h = h * 2; this.g = new Uint8Array(this.w * this.h); this.version = 0; this.dirty = []; }
   at(cx, cy) {
     if (cx < 0 || cx >= this.w) return ROCK;     // side walls are solid
-    if (cy < 0 || cy >= this.h) return EMPTY;    // open sky, open pits
+    if (cy < 0) return EMPTY;                    // open pits
+    if (cy >= this.h) cy = this.h - 1;           // roofs go on for ever, and so does open sky
     return this.g[cy * this.w + cx];
   }
   solidAt(x, y) { return this.at(Math.floor(x / CELL), Math.floor(y / CELL)) !== EMPTY; }

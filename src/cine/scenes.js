@@ -8,7 +8,7 @@ const at = M.trs;
 const walk = (t, t0, t1, x0, x1) => ({ x: lerp(x0, x1, clamp((t - t0) / (t1 - t0))), vx: t > t0 && t < t1 ? (x1 - x0) / (t1 - t0) : 0 });
 const pim = (st, dt, o) => { st.pim.update(dt, { vx: 0, vy: 0, g: 1, face: 1, anim: Math.abs(o.vx || 0) > .3 ? 'run' : 'idle', ...o }); st.pim.draw(st.r, o); };
 const ditto = (st, dt, x, y, talk) => { if (talk) st.ditto.talk = 1; st.ditto.update(dt, x, y); st.ditto.draw(st.r); };
-const sord = (st, dt, o, d) => { st.sord.update(dt, { x: 0, y: 14, face: -1, anim: 'idle', ...o }); st.sord.draw(st.r, d); st.r.light(o.x, (o.y || 14) + .8, 1.3, 7, [.65, .78, 1.2], 1.1, .3); };
+const sord = (st, dt, o, d) => { st.sord.update(dt, { x: 0, y: 14, face: -1, anim: 'idle', ...o }); st.sord.draw(st.r, d); st.r.light(o.x, (o.y || 14) + .8, 1.3, 7, [.65, .78, 1.2], .3, .2); };
 const speaking = (say, t, who) => say?.some(([a, w, , d]) => w === who && t > a && t < a + Math.min(d || 3, 1.2));
 const five = (w, line, k = 0) => ({ set: [w, plain, 40 + w], t: 5.2, hush: 0, cam: [[0, [33 - 3, 14.6, 13], [35, 15.4, 0], .62], [5.2, [37, 15.8, 9.4], [35, 16, 0], .56]], say: [[.4, N, line, 4.2]], act(st, t, dt, once) { st.bell(35, 12, -1.4, Math.sin(t * 2.4 + k) * .34, .1, 1, 2.4); if (once(.5)) st.cue('bell', k); if (once(3.1)) st.cue('bell', k); if (once(.5) || once(3.1)) { st.shocks.push({ x: 35, y: 15.5, r: 0, k: .7, s: 9 }); st.r.waveSrc.push([35, 15.5, 1.4, 2]); } } });
 

@@ -54,7 +54,7 @@ export class PimRig {
     for (const [sd, a, sp] of [[-1, j.aL, j.sL], [1, j.aR, j.sR]]) D('pimArm', at(R, sd * .135, -.06, 0, -a, 0, sd * sp));
     const H = at(R, 0, .1, .015, j.nod + j.lean * .2, j.head, 0); this.H = H; D('pimHead', H); const bl = this.blink < 0 ? .12 : 1, e = 1 + this.glow * 1.6; for (const sd of [-1, 1]) D('pimEye', at(H, sd * .078, -.035, .183, 0, sd * .32, 0, 1, bl, 1), [e, e, e, e]);
     D('pimBell', at(H, 0, .035, 0, this.bell * .35 + .02, 0, -this.bell * f, 1), o.bellTint || tint, exB);
-    const sc = this.scarf; if (!o.noScarf) for (let i = 0; i < sc.length - 1; i++) { const a = sc[i], b = sc[i + 1]; D('scarf', M.trs((a.x + b.x) / 2, (a.y + b.y) / 2, z - .02 + Math.sin(this.t * 4 + i) * .02 * i * .3, .25 * Math.sin(this.t * 5 + i * .7), 0, Math.atan2(b.y - a.y, b.x - a.x), .135, 1 - i * .045, 1)); }
+    const sc = this.scarf; if (!o.noScarf) { const Q = q => { const i = Math.min(sc.length - 2, Math.floor(q)), f = q - i, A = sc[Math.max(0, i - 1)], B = sc[i], C = sc[i + 1], E = sc[Math.min(sc.length - 1, i + 2)], c = k => .5 * (2 * B[k] + (C[k] - A[k]) * f + (2 * A[k] - 5 * B[k] + 4 * C[k] - E[k]) * f * f + (3 * B[k] - A[k] - 3 * C[k] + E[k]) * f ** 3); return [c('x'), c('y')]; }; let a = Q(0); const N = 30; for (let i = 1; i <= N; i++) { const b = Q(i / N * (sc.length - 1)), q = i / N; D('scarf', M.trs((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z - .02 + Math.sin(this.t * 4 + q * 9) * .05 * q, .3 * Math.sin(this.t * 5 + q * 7) * q, 0, Math.atan2(b[1] - a[1], b[0] - a[0]), Math.hypot(b[0] - a[0], b[1] - a[1]) + .012, 1.05 - q * .35, 1)); a = b; } }
     D('scarf', at(R, 0, -.015, 0, 0, 0, 0, .34, .7, 8.4)); if (!o.noLight) r.light(this.x, this.y + .2, z + .9, 5.5, [1, .72, .38], .75 + this.glow * 2.2, .26);
   }
 }

@@ -47,6 +47,7 @@ export function buildScenery(r, world, o) {
   }
   // split long runs into chunks so off-screen instances are skipped
   const noCast = new Set(['grass', 'flower', 'glowShard']);
-  for (const n in bags) { const g = {}; for (const q of bags[n]) (g[Math.floor(q.m[12] / 40) + (q.m[14] < -26 ? 'f' : 'n')] ||= []).push(q); for (const k in g) out.push(r.statics(mesh(r, n), g[k], !noCast.has(n) && !k.endsWith('f'))); }
+  if (bags.tree) { const far = bags.tree.filter(q => q.m[14] < -17); bags.tree = bags.tree.filter(q => q.m[14] >= -17); if (far.length) bags.treeFar = far; }
+  for (const n in bags) { if (!bags[n].length) continue; const g = {}; for (const q of bags[n]) (g[Math.floor(q.m[12] / 40) + (q.m[14] < -26 ? 'f' : 'n')] ||= []).push(q); for (const k in g) out.push(r.statics(mesh(r, n), g[k], !noCast.has(n) && !k.endsWith('f'))); }
   return { statics: out, Y, H, inCave, free() { out.forEach(s => r.freeStatics(s)); own.forEach(m => r.freeMesh(m)); } };
 }
