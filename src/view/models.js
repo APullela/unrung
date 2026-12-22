@@ -14,8 +14,8 @@ export const MODELS = {
   pimArm() { return G().color('#394a63').material(MT.CLOTH, .9).at(0, -.15, 0).capsule(.034, .14, 8, .042).color('#17131d').at(0, -.17, 0).sphere(.045, 8); },
   scarf() { return G().color('#e2553a').material(MT.CLOTH, .85).box(1.12, .16, .03, .012); },
   // ---- companions ----
-  dittoCore() { return G().color('#fff1c0', 1).sphere(.09, 12); },
-  dittoWing() { return G().color('#ffcf70', .55).material(MT.LEAF, .4).leaf(.13, .26, .15); },
+  dittoCore() { return G().color('#ffb52e', .7).sphere(.09, 12); },
+  dittoWing() { return G().color('#ff9d1f', .32).material(MT.LEAF, .4).leaf(.13, .26, .15); },
   robe() { const g = G().color('#23253c').material(MT.CLOTH, .85); g.sway = (x, y) => Math.max(0, .5 - y) * .22; g.lathe([[0, 1.5], [.1, 1.49], [.17, 1.4], [.13, 1.15], [.2, .8], [.34, .35], [.56, -.25], [.52, -.27], [0, -.1]], 32); g.sway = null; g.color('#c9a45c').material(0, .3, 1); g.at(0, 1.16, 0, Math.PI / 2).torus(.135, .018, 24, 6); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; g.at(Math.cos(a) * .17, 1.36, Math.sin(a) * .17).sphere(.022, 6); } return g; },
   mask() { const g = G().color('#d3cabb').material(0, .42).sphere(.17, 22, .235, .13); g.color('#15131c').material(0, .9); for (const s of [-1, 1]) g.at(s * .062, .01, .118, 0, s * .35, s * -.12).sphere(.036, 10, .012, .014); g.color('#b5483e').at(0, -.13, .105).sphere(.02, 8, .014, .012); g.color('#c9a45c').material(0, .3, 1).at(.063, -.06, .122).sphere(.008, 6, .05, .006); return g; },
   sordHair() { const g = G().color('#0f0f1a').material(MT.CLOTH, .6).at(0, .03, -.05).sphere(.195, 18, .25, .16); g.at(0, .26, -.09).sphere(.09, 12); return g; },
@@ -53,7 +53,7 @@ export const MODELS = {
   astroRing() { const g = G().color('#d6ac5b').material(MT.BRONZE, .28, 1).torus(1, .045, 72, 10); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; g.at(Math.cos(a), Math.sin(a), 0, 0, 0, a).box(i % 6 ? .1 : .2, .03, .13, .008); } return g; },
   astroArm() { const g = G().color('#d6ac5b').material(MT.BRONZE, .3, 1).at(2.2, 0, 0).box(3.2, .13, .13, .03); for (const x of [2.6, 3.6]) g.at(x, 0, 0).torus(.24, .05, 20, 8); g.color('#e6c4ff', .6).material(MT.CRYSTAL, .1).at(4.1, 0, 0, 0, 0, -Math.PI / 2).crystal(.32, .9, 6); return g; },
   // ---- level objects ----
-  note() { const g = G().color('#ffd873', .5).material(0, .3, .6).lathe([[0, -.17], [.1, -.1], [.13, 0], [.07, .13], [0, .24]], 12); return g; },
+  note() { const g = G().color('#ffb41f', .22).material(0, .3, .6).lathe([[0, -.17], [.1, -.1], [.13, 0], [.07, .13], [0, .24]], 12); return g; },
   mote() { const g = G().color('#9ff5e4', .9).material(0, .2).sphere(.15, 14); g.color('#ffd28a').material(0, .3, 1).torus(.33, .025, 32, 8); g.at(0, 0, 0, Math.PI / 2).torus(.4, .018, 32, 8); return g; },
   heart() { return G().color('#ff7d6a', .8).sphere(.2, 12); },
   post() { const g = G().color('#7a6550').material(MT.WOOD, .8); g.at(0, 0, -.35).cyl(.12, .09, 2.3, 10); g.at(0, 2.2, -.1, Math.PI / 2).cyl(.07, .05, .62, 8); g.color('#8f8778').material(0, .9).at(0, .02, -.35).sphere(.36, 10, .22, .36, .4, 2); return g; },

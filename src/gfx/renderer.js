@@ -23,7 +23,7 @@ export class Renderer {
     this.partBuf = gl.createBuffer(); this.partVAO = this.quadVAO(this.partBuf, 3); this.emitBuf = gl.createBuffer(); this.emitVAO = this.quadVAO(this.emitBuf, 2);
     this.white = this.tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255])); this.black = this.tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     this.lights = []; this.waveSrc = []; this.shocks = []; this.cols = []; this.waters = []; this.time = 0; this.gir = [0, 0, 48, 27]; this.stats = {};
-    this.fx = { hush: 0, fade: 0, fadeC: [0, 0, 0], ab: 0, vig: .9, mist: .3, sat: 1, flash: 0, slow: 0, rew: 0, exp: 1, dof: [22, 7, 2.2], gi: 1 };
+    this.fx = { hush: 0, fade: 0, fadeC: [0, 0, 0], ab: 0, vig: .45, mist: .3, sat: 1, flash: 0, slow: 0, rew: 0, exp: 1, dof: [22, 7, 2.2], gi: 1 };
     this.setQuality('high');
   }
   program(vs, fs, name) {
@@ -98,8 +98,9 @@ export class Renderer {
     const gl = this.gl; let tris = 0, dis = 0; this.use(shadow ? 'depth' : 'surf', vals);
     const one = (m, b) => { gl.bindVertexArray(m.vao); this.bindInst(m.dyn); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, b.n); tris += m.n / 3 * b.n; };
     for (const s of statics) { if (!s || !s.n || shadow && !s.cast) continue; const pad = shadow ? 30 : 24 + Math.abs(s.z) * 1.1; if (s.x1 < this.camPos[0] - pad || s.x0 > this.camPos[0] + pad) continue; gl.bindVertexArray(s.mesh.vao); this.bindInst(s.buf); gl.drawElementsInstanced(gl.TRIANGLES, s.mesh.n, gl.UNSIGNED_INT, 0, s.n); tris += s.mesh.n / 3 * s.n; }
+    if (!shadow) this.set('uKeep', this.keep || 0);
     for (const [m, b] of this.batches) { if (!b.n) continue; gl.bindVertexArray(m.vao); if (!m.dyn) m.dyn = gl.createBuffer(); if (!b.up) { gl.bindBuffer(gl.ARRAY_BUFFER, m.dyn); gl.bufferData(gl.ARRAY_BUFFER, b.a.subarray(0, b.n * FLOATS), gl.DYNAMIC_DRAW); b.up = 1; } if (b.dis) dis = 1; else one(m, b); }
-    if (dis) { this.use(shadow ? 'depthD' : 'surfD', vals); for (const [m, b] of this.batches) if (b.n && b.dis) one(m, b); }
+    if (dis) { this.use(shadow ? 'depthD' : 'surfD', vals); if (!shadow) this.set('uKeep', this.keep || 0); for (const [m, b] of this.batches) if (b.n && b.dis) one(m, b); }
     gl.bindVertexArray(null); if (!shadow) this.stats.tris = tris;
   }
   quadVAO(buf, n) { const gl = this.gl, v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, buf); for (let i = 0; i < n; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, n * 16, i * 16); gl.vertexAttribDivisor(i, 1); } gl.bindVertexArray(null); return v; }
@@ -137,7 +138,7 @@ export class Renderer {
     // shadows
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.shFB); gl.viewport(0, 0, this.q.shadow, this.q.shadow); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); this.drawGeo(statics, true, { uVP: svp }); gl.disable(gl.POLYGON_OFFSET_FILL);
     // opaque
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.msFB || this.main.f); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.CULL_FACE); this.drawGeo(statics, false, { ...lit, uShadow: this.shTex, uSVP: svp, uShOn: 1 }); this.use('sky'); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.msFB || this.main.f); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.CULL_FACE); this.keep = o.keep || 0; this.drawGeo(statics, false, { ...lit, uKeep: 0, uShadow: this.shTex, uSVP: svp, uShOn: 1 }); this.use('sky'); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
     const blit = (a, b, bits) => { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, bits, gl.NEAREST); }, CD = gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT;
     if (this.msFB) blit(this.msFB, this.main.f, CD);
     if (this.wn) { blit(this.main.f, this.copy.f, CD); gl.bindFramebuffer(gl.FRAMEBUFFER, this.main.f); this.use('water', { ...lit, uScene: this.copy.t }); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(this.wvao); gl.drawElements(gl.TRIANGLES, this.wn, gl.UNSIGNED_INT, 0); }
@@ -151,7 +152,7 @@ export class Renderer {
     if (doRays) this.pass(this.rays, 'rays', { uT: this.main.t, uDepth: D, uSun: [...sunV, sk * .55] });
     const B = this.bloom; B.forEach((b, i) => this.pass(b, 'down', { uT: i ? B[i - 1].t : scene, uPx: i ? [1 / B[i - 1].w, 1 / B[i - 1].h] : [1 / w, 1 / h], uTh: i ? 0 : 1.05 })); for (let i = B.length - 2; i >= 0; i--) this.pass(B[i], 'up', { uT: B[i + 1].t, uPx: [1 / B[i + 1].w, 1 / B[i + 1].h], uK: .72 }, true);
     const cols = new Float32Array(40); this.cols.slice(-10).forEach((c, i) => cols.set(c, i * 4)); const sh = new Float32Array(16); this.shocks.slice(0, 4).forEach((s, i) => { const q = M.pt(vp, [s.x, s.y, 0]); sh.set([q[0] / q[3] * .5 + .5, q[1] / q[3] * .5 + .5, s.r * proj[5] * .5 / q[3], s.k], i * 4); });
-    this.pass(this.ldr, 'comp', { uT: scene, uAO: this.q.ssao ? this.ao[0].t : this.white, uBloom: B[0].t, uRays: doRays ? this.rays.t : this.black, uDepth: D, uGI: this.giTex || this.black, uWave: this.wave[this.wi].t, uHush: fx.hush, uFade: fx.fade, uFadeC: fx.fadeC, uAb: fx.ab, uVig: fx.vig, uMist: this.terr && fx.gi ? fx.mist : 0, uSat: fx.sat, uFlash: fx.flash, uSlow: fx.slow, uRew: fx.rew, uExp: fx.exp * (env.exp ?? 1), uCols: cols, uNC: Math.min(10, this.cols.length), uShG: env.shG, uHiG: env.hiG, uShock: sh, uAsp: [asp, 1] });
+    this.pass(this.ldr, 'comp', { uInk: env.ink || [1.15, .8], uT: scene, uAO: this.q.ssao ? this.ao[0].t : this.white, uBloom: B[0].t, uRays: doRays ? this.rays.t : this.black, uDepth: D, uGI: this.giTex || this.black, uWave: this.wave[this.wi].t, uHush: fx.hush, uFade: fx.fade, uFadeC: fx.fadeC, uAb: fx.ab, uVig: fx.vig, uMist: this.terr && fx.gi ? fx.mist : 0, uSat: fx.sat, uFlash: fx.flash, uSlow: fx.slow, uRew: fx.rew, uExp: fx.exp * (env.exp ?? 1), uCols: cols, uNC: Math.min(10, this.cols.length), uShG: env.shG, uHiG: env.hiG, uShock: sh, uAsp: [asp, 1] });
     this.pass(null, 'fxaa', { uT: this.ldr.t, uPx: [1 / w, 1 / h] });
     this.discard();
   }
