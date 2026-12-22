@@ -2,8 +2,9 @@
 export const DEFAULT_KEYS = { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], jump: ['Space', 'KeyZ'], dash: ['KeyX', 'ShiftLeft'], hum: ['KeyC', 'KeyJ'], grap: ['KeyE', 'KeyK'], flip: ['KeyV', 'KeyL'], slow: ['KeyQ', 'KeyI'], rew: ['KeyR', 'KeyU'] };
 export class Input {
   constructor() {
-    this.keys = structuredClone(DEFAULT_KEYS); this.down = new Set(); this.hit = new Set(); this.pad = {}; this.touch = {}; this.last = 'key'; this.any = 0; this.on = {};
+    this.keys = structuredClone(DEFAULT_KEYS); this.down = new Set(); this.hit = new Set(); this.pad = {}; this.touch = {}; this.last = matchMedia('(pointer:coarse)').matches ? 'touch' : 'key'; this.any = 0; this.on = {};
     addEventListener('keydown', e => { if (e.target instanceof HTMLInputElement) return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && document.body.dataset.scene !== 'title') e.preventDefault(); if (!e.repeat) { this.down.add(e.code); this.hit.add(e.code); this.any++; this.last = 'key'; this.on.key?.(e); } });
+    addEventListener('pointerdown', e => { if (e.pointerType === 'touch') this.last = 'touch'; else if (this.last === 'touch') this.last = 'key'; }, true);
     addEventListener('keyup', e => this.down.delete(e.code)); addEventListener('blur', () => this.down.clear()); document.addEventListener('visibilitychange', () => this.down.clear());
   }
   act(a) { return this.keys[a].some(k => this.down.has(k)) || !!this.pad[a] || !!this.touch[a]; }

@@ -87,12 +87,12 @@ Zero dependencies, plain ES modules, no build step. `src/sim` never touches the 
 - [x] Pim, Ditto, Sordine, enemy and boss models with animation
 - [x] Animated title screen leading into play
 - [x] World map, HUD, pause, settings, saves
-- [ ] Cutscenes: opening, four interludes, reveal, ending (made; look at all of them again since the ground was repainted)
+- [x] Cutscenes: opening, four interludes, reveal, ending
 - [x] Music and sound
 
 ### 6 Release and polish
-- [ ] README, About, GitHub Pages
+- [x] README, About, GitHub Pages
 - [x] Performance pass, automatic quality
-- [ ] Gamepad and touch
+- [x] Gamepad and touch, on its side and upright
 - [ ] Screenshot review of every level, scene and menu
 - [ ] Full play-through check on the hosted build

@@ -32,7 +32,7 @@ export class SingView {
     const tx = this.x(Math.max(0, k)) - (N ? 1.1 : 2), dx = tx - this.px, v = clamp(dx * 4, -7, 7); this.px += v * dt; s.pim.update(dt, { x: this.px, y: 12.52, vx: Math.abs(v) > .4 ? v : 0, vy: 0, g: 1, face: Math.sign(v) || 1, yaw: Math.abs(v) > .4 ? undefined : .5, anim: Math.abs(v) > .4 ? 'run' : P ? 'arms' : 'look' }); s.pim.draw(this.r);
     let dxy; if (P && N) dxy = [this.x(k) + .25, this.y(n[k].d) + .75]; else if (this.ear) { const d = this.live === null ? this.liveD ?? 5 : this.base === undefined || !N ? 5 : clamp((this.live - this.base) * 7 / 12 + this.baseD, -1.5, 12.5); this.liveD = d; dxy = [this.x(N) + .1, this.y(d)]; s.ditto.talk = this.live === null ? s.ditto.talk : .5; } else dxy = [this.x(N) + .1, this.y(this.cur)];
     s.ditto.update(dt, dxy[0], dxy[1]); s.ditto.draw(this.r, .5, 1.5); if (!P) this.r.part(this.x(N), dxy[1], .1, .62 + Math.sin(this.t * 5) * .05, .9, .65, .25, .55, 0, 4);
-    const cam = { pos: [this.cx + Math.sin(this.t * .2) * .4, 16.6, 17.2], look: [this.cx, 15.7, 0], fov: .66 }; const out = s.frame(dt, cam, { hush: 1, dof: .9, dofR: 7 }); out.o.keep = .9; return out;
+    const nar = clamp(1.4 / (this.r.w / this.r.h || 1.78), 1, 1.9), cam = { pos: [this.cx + Math.sin(this.t * .2) * .4, 16.6, 17.2 * nar], look: [this.cx, 15.7, 0], fov: .66, nar }; const out = s.frame(dt, cam, { hush: 1, dof: .9, dofR: 7 }); out.o.keep = .9; return out;
   }
   free() { this.st.free(); }
 }
