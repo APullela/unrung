@@ -97,7 +97,7 @@ export class Audio {
       case 'shatter': for (let i = 0; i < 14; i++) O('sine', 1700 + Math.random() * 4600, t + Math.random() * .3, .25, .05); H(t, .4, .3, { f: 5200, type: 'highpass' }); break;
       case 'blast': case 'slam': O('sine', 95, t, .6, .7 * far, { f1: 28 }); H(t, .5, .5 * far, { f: 700, f1: 120, q: .5 }); break;
       case 'poundStart': H(t, .2, .12, { f: 2400, f1: 500 }); break;
-      case 'note': this.osc('sine', N(7 + [0, 2, 4, 7, 9, 11][ev.n % 6]), t, .5, .16); this.osc('sine', N(14 + [0, 2, 4, 7, 9, 11][ev.n % 6]), t + .05, .5, .09); break;
+      case 'note': this.osc('sine', N(7 + [0, 2, 4, 7, 9, 11][(ev.deg ?? ev.n) % 6] + (ev.deg > 5 ? 12 : 0)), t, .5, .16); this.osc('sine', N(14 + [0, 2, 4, 7, 9, 11][ev.n % 6]), t + .05, .5, .09); break;
       case 'mote': [0, 4, 7, 11, 14].forEach((d, i) => this.bell(N(d + 7), t + i * .09, .14, 1.8)); break; case 'heart': [4, 7].forEach((d, i) => O('sine', N(d + 7), t + i * .08, .4, .15)); break;
       case 'check': this.bell(N(0), t, .42, 4); this.bell(N(4), t + .22, .26, 4); break;
       case 'goal': this.bell(N(-7), t, .75, 8); this.bell(N(0), t + .02, .45, 6); [4, 7, 9, 11, 14].forEach((d, i) => this.bell(N(d), t + .6 + i * .16, .16, 3)); break;

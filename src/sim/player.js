@@ -147,7 +147,7 @@ function touch(p, s, vyIn) {
   for (const e of s.ents) {
     if (e.dead || e.off || Math.abs(e.x - p.x) > 24) continue;
     switch (e.type) {
-      case 'note': if (!e.got && over(e, .35, .35)) { e.got = 1; s.notes++; s.emit('note', { x: e.x, y: e.y, n: s.notes }); } break;
+      case 'note': if (!e.got && over(e, .35, .35)) { e.got = 1; s.notes++; s.emit('note', { x: e.x, y: e.y, n: s.notes, deg: e.deg }); } break;
       case 'mote': if (!e.got && over(e, .5, .5)) { e.got = 1; s.motes++; s.emit('mote', { x: e.x, y: e.y, i: e.i }); } break;
       case 'heart': if (!e.got && p.hp < p.max && over(e, .4, .4)) { e.got = 1; p.hp++; s.emit('heart', e); } break;
       case 'check': if (over(e, .7, 1.1) && (!e.rung || s.lastCheck !== e.id)) { const first = !e.rung; e.rung = 1; s.lastCheck = e.id; s.checkpoint(e); p.hp = p.max; if (first) s.emit('check', { x: e.x, y: e.y + 1, id: e.id }); } break;
