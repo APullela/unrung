@@ -52,9 +52,9 @@ Zero dependencies, plain ES modules, no build step. `src/sim` never touches the 
 - `src/gfx` WebGL2 HDR renderer, shaders, shadows, post-processing
 - `src/view` turns simulation state into rendered scenes: terrain meshes, characters, backdrops, particles, map
 - `src/cine` cutscene director and scenes
-- `src/audio` synthesised instruments, sequencer, effects, and pitch detection
+- `src/audio` the forge that builds the instruments, the score, the mixing desk, effects tuned to the chord, speech, and pitch detection
 - `src/ui` menus, captions, HUD
-- `tools` dev server, screenshot rig, solver, typeface generator, release pictures; `tests` unit tests and recorded routes
+- `tools` dev server, screenshot rig, offline listener that measures the sound, solver, typeface generator, release pictures; `tests` unit tests and recorded routes
 
 ## Phases
 
@@ -98,3 +98,7 @@ Zero dependencies, plain ES modules, no build step. `src/sim` never touches the 
 - [x] Other engines: WebKit 27 and Firefox 162 play levels, bosses, films, the peal, singing and the map with no errors; shaders compile in parallel; automatic quality times the work, so a phone capped at 30 frames keeps its picture
 - [ ] Screenshot review of every level, scene and menu
 - [x] Full play-through check on the hosted build (from an empty save: recorded routes through all 20 levels, real key presses in every menu, all films, the finale, then a reload)
+
+### 7 Further
+- [x] The band rebuilt: nineteen physically modelled or spectral instruments and a drum kit made in a worker, a real score (forms, two tunes a world, voice-led chords, fills), one hall, effects on the current chord, speaking voices, the air of each world, films scored; levels and balance set by measurement
+- [ ] The world keeps time: whatever has its colour back moves on the beat, and what is still paper stands still

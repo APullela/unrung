@@ -43,7 +43,7 @@ function titleFrame(dt) {
 }
 
 // ---- map ----
-function toMap(id) { dropLevel(); dropTitle(); if (id) save.last = id; persist(); map?.free(); map = new MapView(r); map.all = G.all; scene = 'map'; ui.scene('map'); r.fx.fade = 0; audio.layer = .7; audio.boss = 0; audio.play('map'); audio.lp && audio.lp.frequency.setTargetAtTime(20000, audio.c.currentTime, .1); mapText(); }
+function toMap(id) { dropLevel(); dropTitle(); if (id) save.last = id; persist(); map?.free(); map = new MapView(r); map.all = G.all; scene = 'map'; ui.scene('map'); r.fx.fade = 0; audio.layer = .7; audio.boss = 0; audio.play('map'); audio.shade(); mapText(); }
 function mapText() { const i = map.info(), op = map.open(map.sel), n = Object.values(save.done), m = n.reduce((a, d) => a + (d.motes?.length || 0), 0); $('#mapworld').textContent = i.world; $('#mapname').textContent = i.name; $('#mapinfo').textContent = i.d ? `Best ${time(i.d.time)}    Notes ${i.d.notes}/${i.L.noteTotal}${i.L.isBoss ? '' : `    Motes ${i.d.motes.length}/3`}` : ''; $('#mapcount').textContent = `${n.length}/20 bells    ${m}/45 motes`; $('#mapkeys').innerHTML = `<button data-m="play">${ui.key('Enter')} Play</button>${save.tunes[i.id] ? `<button data-m="echo">${ui.key('E', 'Y')} Echo</button>` : ''}<button data-m="sing">${ui.key('C', 'X')} Sing</button><button data-m="opt">${ui.key('O', 'Start')} Options</button><button data-m="back">${ui.key('Esc')} Title</button>`; void op; }
 const mapPlay = () => { if (busy || !map?.open(map.sel)) return; audio.sfx({ t: 'uiGo' }); const id = map.info().id; go(() => startLevel(id)); };
 const mapMove = d => { if (map?.move(d)) { audio.sfx({ t: 'ui' }); mapText(); } else audio.sfx({ t: 'uiNo' }); };
@@ -65,7 +65,7 @@ function prove(src, notes, from, ok) {
 
 // ---- singing: the player's own tune, by voice or by hand, becomes a level that can be sent to a friend ----
 const reached = w => w === 1 || !!save.done[`${w - 1}-B`] || !!G.all; let say = '';
-function toSing(w) { dropLevel(); dropTitle(); map?.free(); map = null; scene = 'sing'; ui.scene('sing'); audio.stop(); audio.lp?.frequency.setTargetAtTime(20000, audio.c.currentTime, .1); w ||= save.song?.w || 1; if (!reached(w)) w = 1; r.fx.fade = 0; sing = G.sing = new SingView(r, w, scaleOf(w)); sing.load(save.song?.notes); say = ''; singText(); }
+function toSing(w) { dropLevel(); dropTitle(); map?.free(); map = null; scene = 'sing'; ui.scene('sing'); audio.stop(); audio.at(0); audio.shade(); w ||= save.song?.w || 1; if (!reached(w)) w = 1; r.fx.fade = 0; sing = G.sing = new SingView(r, w, scaleOf(w)); sing.load(save.song?.notes); say = ''; singText(); }
 function singText() {
   const n = sing.n.length; $('#songname').textContent = n >= MIN ? nameOf(sing.tune()) : 'Sing to Ditto'; $('#songinfo').textContent = say || (voice.on ? 'Listening' : n >= MIN ? '' : n ? (n === MIN - 1 ? 'One more note' : `${MIN - n} more notes`) : 'Five notes or more make a level');
   const pad = input.last === 'pad', kb = q => `<kbd>${q}</kbd>`, K = (m, k, p, t, c = '') => `<button data-m="${m}" class="${c}">${input.last === 'touch' ? '' : kb(pad ? p : k)} ${t}</button>`;
@@ -103,13 +103,13 @@ function finishSong() {
   const link = { t: 'Send it to a friend', go: async () => { const url = `${location.origin}${location.pathname}#${code}`; try { await navigator.clipboard.writeText(url); link.t = 'Link copied'; } catch { link.t = url; } ui.redraw(); } };
   ui.complete(sim.level, [['Time', time(sim.t)], ['Best', time(save.songs[code])], ['Notes', `${sim.notes}/${sim.level.noteTotal}`], ['Falls', sim.deaths]], s.notes, [{ t: 'Sing another', go: () => go(() => toSing(s.w)) }, link, { t: 'Again', go: () => go(() => startLevel('S')) }, { t: 'Hear it', go: () => hearSong(s) }, { t: 'Back to the map', go: () => go(() => toMap()) }]); hearSong(s);
 }
-const hearSong = s => { audio.melody(s.notes, { world: s.w, delay: .5 }); ui.playTune(s.notes, .5); };
+const hearSong = s => { audio.melody(s.notes, { world: s.w, delay: .5, band: true }); ui.playTune(s.notes, .5); };
 function finishLevel() {
   if (sim.level.isEcho) return finishEcho(); const id = sim.level.id, notes = rec.finish(), old = save.done[id], motes = [...new Set([...(old?.motes || []), ...sim.of('mote').filter(m => m.got).map(m => m.i)])]; const first = !old; save.done[id] = { time: Math.min(old?.time ?? 1e9, sim.t), notes: Math.max(old?.notes || 0, sim.notes), motes }; save.tunes[id] = notes; persist(); G.first = first; G.fin = id; scene = 'complete';
   const acts = [{ t: 'Onward', go: onward }, { t: 'Again', go: () => { const id = G.fin; go(() => startLevel(id)); } }, { t: 'Hear it', go: hear }, ...(CINE_AFTER[id] ? [] : [{ t: 'Walk it', go: () => echo(id) }])];
   ui.complete(sim.level, [['Time', time(sim.t)], ['Notes', `${sim.notes}/${sim.level.noteTotal}`], ...(sim.level.isBoss ? [] : [['Motes', `${motes.length}/3`]]), ['Falls', sim.deaths]], notes, acts); hear();
 }
-const hear = () => { const n = save.tunes[G.fin]; audio.melody(n, { world: +G.fin[0], delay: .5 }); ui.playTune(n, .5); };
+const hear = () => { const n = save.tunes[G.fin]; audio.melody(n, { world: +G.fin[0], delay: .5, band: true }); ui.playTune(n, .5); };
 function playFrame(dt) {
   if (!paused) {
     if (view.hitStop > 0) view.hitStop -= dt; else { acc = Math.min(acc + dt, .1); while (acc >= DT) { acc -= DT; for (const e of sim.ents) { e.lx = e.x; e.ly = e.y; } const p = sim.p; p.lx = p.x; p.ly = p.y; sim.step(scene === 'play' ? input.sample() : undefined); if (sim.p !== p && !sim.rewinding && Math.hypot(sim.p.x - p.x, sim.p.y - p.y) < 2) { sim.p.lx = p.x; sim.p.ly = p.y; } for (const e of sim.events.splice(0)) onEvent(e); } }
@@ -118,16 +118,16 @@ function playFrame(dt) {
   } else view.fdt = 0;
   return view.draw(clamp(acc / DT));
 }
-function pause(on) { if (scene !== 'play' || G.won || busy) return; paused = on; if (on) { audio.lp?.frequency.setTargetAtTime(500, audio.c.currentTime, .1); const id = sim.level.id; ui.show({ title: 'Paused', cls: 'mid', back: () => pause(false), items: [{ t: 'Resume', go: () => ui.back() }, { t: 'Restart', go: () => go(() => startLevel(id)) }, { t: 'Options', go: () => ui.options(applyOpt) }, sim.level.song ? { t: 'Back to the stave', go: () => go(() => toSing(sim.level.song.w)) } : { t: 'Leave for the map', go: () => go(() => toMap(id.replace('E', ''))) }] }); } else input.hit.clear(); }
+function pause(on) { if (scene !== 'play' || G.won || busy) return; paused = on; if (on) { audio.shade(500); const id = sim.level.id; ui.show({ title: 'Paused', cls: 'mid', back: () => pause(false), items: [{ t: 'Resume', go: () => ui.back() }, { t: 'Restart', go: () => go(() => startLevel(id)) }, { t: 'Options', go: () => ui.options(applyOpt) }, sim.level.song ? { t: 'Back to the stave', go: () => go(() => toSing(sim.level.song.w)) } : { t: 'Leave for the map', go: () => go(() => toMap(id.replace('E', ''))) }] }); } else input.hit.clear(); }
 
 // ---- cutscenes ----
 function cine(id, after) { dropLevel(); dropTitle(); map?.free(); map = null; scene = 'cine'; ui.scene('cine'); dir.play(id, () => { save.seen[id] = 1; persist(); go(after); }, ORDER.map(k => save.tunes[k]).filter(Boolean)); }
 function onward() { const id = G.fin, c = CINE_AFTER[id], nx = nextLevel(id); go(() => { const then = () => { if (id === '5-B') toPeal(); else toMap(nx || id); }; if (c) cine(c, then); else then(); }); }
 // ---- the finale: the twenty melodies this player made on the way here, rung in order ----
 function toPeal() {
-  dropLevel(); dropTitle(); map?.free(); map = null; scene = 'peal'; held = 0; ui.scene('peal'); audio.stop(); audio.slow = 1; audio.lp?.frequency.setTargetAtTime(20000, audio.c.currentTime, .1);
+  dropLevel(); dropTitle(); map?.free(); map = null; scene = 'peal'; held = 0; ui.scene('peal'); audio.stop(); audio.slow = 1; audio.shade();
   peal = G.peal = new PealView(r, save, { chords: w => audio.chords(w), start: (w, n, bpm) => audio.peal(w, n, bpm), clock: () => audio.clock(), say: (name, line, t) => ui.roll(name, line, t && time(t)), title: () => ui.card(true), rung: () => { $('#card').className = 'rung'; audio.home(); }, end: theEnd,
-    theme: () => { audio.stop(); audio.melody(THEME, { world: 1, bpm: 92.3, delay: 1, vol: .34 }); } });
+    theme: () => { audio.stop(); audio.melody(THEME, { world: 1, bpm: 92.3, delay: 1, vol: .34, band: [[0, 0, 4], [4, 2, 4], [8, 5, 4], [12, 4, 4]] }); } });
 }
 function pealFrame(dt) { if (dir.skipping && !ui.open) { held += dt; if (held > .7) { held = 0; dir.skipping = false; peal.skip(); } } else held = Math.max(0, held - dt * 2); ui.skip(clamp(held / .7)); return peal.frame(dt); }
 function theEnd() {
@@ -148,7 +148,7 @@ function loop(now) {
 
 async function boot() {
   const t0 = performance.now(), T = G.bootT = {}, mark = k => { T[k] = Math.round(performance.now() - t0); };
-  r = G.r = new Renderer($('#gl')); mark('started'); await r.ready(() => new Promise(f => setTimeout(f, 8))); mark('shaders'); input = G.input = new Input(); audio = G.audio = new Audio(); ui = G.ui = new UI(input); dir = G.dir = new Director(r, audio, ui); Object.assign(audio.vol, { master: save.opts.master, music: save.opts.music, sfx: save.opts.sfx }); applyOpt();
+  r = G.r = new Renderer($('#gl')); mark('started'); await r.ready(() => new Promise(f => setTimeout(f, 8))); mark('shaders'); input = G.input = new Input(); audio = G.audio = new Audio(); audio.small = matchMedia('(pointer:coarse)').matches; audio.build(); ui = G.ui = new UI(input); dir = G.dir = new Director(r, audio, ui); Object.assign(audio.vol, { master: save.opts.master, music: save.opts.music, sfx: save.opts.sfx }); applyOpt();
   ui.sound = t => audio.sfx({ t }); ui.onErase = () => { erase(); go(toTitle); }; $('#pausebtn').onclick = () => pause(true); $('#mapkeys').onclick = e => { const k = e.target.closest('button')?.dataset.m; if (k === 'play') mapPlay(); if (k === 'echo') echo(map.info().id); if (k === 'sing') go(() => toSing()); if (k === 'opt') ui.options(applyOpt); if (k === 'back') go(toTitle); };
   $('#songkeys').onclick = e => { const k = e.target.closest('button')?.dataset.m; if (k && !busy) singDo(k); }; const inLink = () => { gift = decode(location.hash.slice(1)); if (scene === 'title' && ui.open) { ui.close(); titleMenu(); } }; addEventListener('hashchange', inLink);
   const PIANO = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote', 'Backslash'], DIGIT = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'], SINGKEY = { KeyV: 'voice', KeyX: 'undo', Backspace: 'undo', Space: 'hear', Tab: 'world', Enter: 'walk', Escape: 'back' };

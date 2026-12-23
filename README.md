@@ -45,6 +45,7 @@ the keyboard.
 
 - **Hum near a wall.** The ring you see is a real wave. It bounces, bends round corners, and lights what it touches.
 - **Listen to the caves.** The echo is measured from the cave you are standing in. Break a wall and it sounds different.
+- **Jump, and jump again.** Each jump plucks the next note of whatever chord the band is playing. So does almost everything else you do.
 - **Finish a level.** The way you moved becomes a melody. When the last bell is rung, all twenty are played back to you as one piece of music, and nobody else's will sound the same.
 - **Go back to a finished level** and walk its Echo: a new level grown from that melody.
 - **Hum with your own voice.** In Options, set *Hum with* to *Your own voice*, and do it for real.
@@ -80,8 +81,9 @@ install and nothing to build.
 ## How it is made
 
 There is no engine underneath and there are no libraries. There are also no image, model, sound or music files: the
-worlds, the characters, the lettering, the voices and the songs are all made by the code in this repository. The font is
-written by [`tools/font.mjs`](tools/font.mjs), and the pictures on this page are taken from the running game by
+worlds, the characters, the lettering, the voices and the songs are all made by the code in this repository. The band is
+built while the page opens, from the arithmetic of strings, bars, skins and throats. The people in the story speak no
+language you know, but every vowel comes from the words on the screen. The font is written by [`tools/font.mjs`](tools/font.mjs), and the pictures on this page are taken from the running game by
 [`tools/press.mjs`](tools/press.mjs).
 
 | | |
@@ -92,12 +94,12 @@ written by [`tools/font.mjs`](tools/font.mjs), and the pictures on this page are
 | [`src/sim`](src/sim) | The game itself at a fixed 60 steps a second: ground that breaks, water that flows, time that runs backwards |
 | [`src/sim/solver.js`](src/sim/solver.js) | The bot that plays every level, using the same controls you have |
 | [`src/levels`](src/levels) | The levels, and the code that turns a melody into one |
-| [`src/audio`](src/audio) | Instruments, songs, echoes and the ear that hears you sing |
+| [`src/audio`](src/audio) | The band ([`forge.js`](src/audio/forge.js)), its parts ([`score.js`](src/audio/score.js)), echoes, and the ear that hears you sing |
 | [`src/cine`](src/cine) | The films |
 | [`src/view`](src/view), [`src/ui`](src/ui) | Characters, scenery, menus and the map |
 
 `npm test` runs the checks, including the bot's recorded route through each of the twenty levels. `npm run solve` makes the
 bot find its way through all of them again from nothing.
 
-It needs a browser with WebGL2. It has been tested in Chrome on a Mac with an Apple M5, and it lowers its own resolution
-when a computer cannot keep up. The plan it was built from is in [PLAN.md](PLAN.md).
+It needs a browser with WebGL2. It has been tested in Chrome on a Mac with an Apple M5, and in the engines behind Safari
+and Firefox on the same machine. It lowers its own resolution when a computer cannot keep up. The plan it was built from is in [PLAN.md](PLAN.md).
