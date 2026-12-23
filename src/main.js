@@ -5,6 +5,7 @@ import { getLevel, ORDER, WORLDS, nextLevel } from './levels/index.js';
 import { LevelView } from './view/levelView.js';
 import { MapView } from './view/mapView.js';
 import { Input } from './core/input.js';
+import { pulse } from './core/pulse.js';
 import { Audio, RunRecorder, scaleOf, THEME } from './audio/audio.js';
 import { UI, time } from './ui/ui.js';
 import { save, persist, erase } from './core/save.js';
@@ -143,6 +144,7 @@ function frame(dt) { let f = null; if (scene === 'title') f = titleFrame(dt); el
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden || r.gl.isContextLost()) return; input.pollPad(); const dt = clamp(raw, .001, .05);
   const want = save.opts.quality === 'auto' && !busy && !paused ? pace.frame(raw * 1000) : 0, t = performance.now(); if (want > 0) for (let i = 0; i < want; i++) cheaper();
+  pulse.tick(dt, audio.beat(), audio.bpm, .35 + audio.layer * .75);
   try { frame(dt); } catch (e) { console.error(e); G.err = String(e.stack || e); } if (want === 'time') { const js = performance.now() - t; r.probe(gpu => pace.timed(js + gpu)); }
 }
 
@@ -164,7 +166,7 @@ async function boot() {
   gift = decode(location.hash.slice(1)); toTitle(); // a stage per world is prepared while the page is idle
   let k = 2; const pre = () => { if (scene === 'title' && k <= 5) { lstage(k++); setTimeout(pre, 350); } }; if (!dev) setTimeout(pre, 1500);
   // development handle, used by the screenshot rig and tests
-  Object.assign(G, { ready: true, go: (s, a) => { if (s === 'title') toTitle(); if (s === 'map') toMap(a); if (s === 'play') startLevel(a); if (s === 'cine') cine(a, () => toMap()); if (s === 'sing') toSing(a); if (s === 'peal') toPeal(); }, frame, run: (n, inp) => { if (scene !== 'play' || !inp) for (let i = 0; i < n; i++) frame(1 / 60); else { const keep = input.sample; input.sample = () => { const q = { ...inp }; inp.jumpP = inp.dashP = inp.humP = inp.grapP = inp.flipP = false; return q; }; for (let i = 0; i < n; i++) frame(1 / 60); input.sample = keep; } }, tp: (x, y) => { const p = sim.p; p.x = x; p.y = y; p.vx = p.vy = 0; view.pim.init = false; view.cam.x = x; view.cam.y = y + 1.5; G.run(50, { x: 0, y: 0 }); }, replay: (route, stops) => { // steps a recorded route through the real play loop, rendering only near the stop
+  Object.assign(G, { ready: true, pulse, go: (s, a) => { if (s === 'title') toTitle(); if (s === 'map') toMap(a); if (s === 'play') startLevel(a); if (s === 'cine') cine(a, () => toMap()); if (s === 'sing') toSing(a); if (s === 'peal') toPeal(); }, frame, run: (n, inp) => { if (scene !== 'play' || !inp) for (let i = 0; i < n; i++) frame(1 / 60); else { const keep = input.sample; input.sample = () => { const q = { ...inp }; inp.jumpP = inp.dashP = inp.humP = inp.grapP = inp.flipP = false; return q; }; for (let i = 0; i < n; i++) frame(1 / 60); input.sample = keep; } }, tp: (x, y) => { const p = sim.p; p.x = x; p.y = y; p.vx = p.vy = 0; view.pim.init = false; view.cam.x = x; view.cam.y = y + 1.5; G.run(50, { x: 0, y: 0 }); }, replay: (route, stops) => { // steps a recorded route through the real play loop, rendering only near the stop
     const it = G.it ||= (function* () { for (const [x, y, n, j, a] of route) { for (let i = 0; i < n; i++) yield { x, y, jump: !!j, jumpP: !!j && i === 0, dashP: a === 'dash' && i === 2, humP: (a === 'hum' || a === 'pound') && i === 3, grapP: a === 'grapple' && i === 1, flipP: a === 'flip' && i === 1, slow: a === 'slow', rew: a === 'rew' }; if (sim.rewinding) yield { x: 0, y: 0 }; } })(); const keep = input.sample; input.sample = () => it.next().value || { x: 0, y: 0 }; const N = stops; for (let i = 0; i < N; i++) { if (i > N - 8) frame(1 / 60); else { playFrame(1 / 60); r.discard(); } } input.sample = keep; const p = sim.p; return [sim.level.id, +p.x.toFixed(1), +p.y.toFixed(1), p.hp, p.anim, sim.done, scene, G.err || '']; }, seek: (shot, t) => { while (dir.i < shot) dir.next(); while (dir.S && dir.i === shot && dir.t < t - .3) { dir.frame(1 / 30); r.discard(); } while (dir.S && dir.i === shot && dir.t < t) frame(1 / 60); } }); Object.defineProperties(G, { scene: { get: () => scene }, mapv: { get: () => map } });
   mark('title'); $('#boot').classList.add('off'); last = performance.now(); if (!dev) requestAnimationFrame(loop);
 }

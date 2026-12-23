@@ -7,6 +7,7 @@ import { mesh } from './models.js';
 import { PimRig, DittoRig, SordineRig } from './rigs.js';
 import { Fx, ambient } from './fx.js';
 import { CELL, CRYSTAL } from '../sim/terrain.js';
+import { pulse } from '../core/pulse.js';
 
 const KEYC = { 1: [1, .85, .4], 2: [.35, 1, .9], 3: [1, .5, .15], 4: [.75, .5, 1], 5: [.7, .85, 1.3] };
 export class LevelView {
@@ -17,7 +18,7 @@ export class LevelView {
     const T = sim.terrain; this.pt = { w: T.w, h: T.h, a: new Uint8Array(T.w * T.h), s: [T.w * CELL, T.h * CELL], dirty: 1 }; this.blobs = []; r.silence();
   }
   free() { this.scen.free(); for (const c of this.chunks.values()) if (c) { this.r.freeStatics(c.s); this.r.freeMesh(c.m); } this.r.terr = (this.r.free(this.r.terr), null); this.r.free(this.pt.t); }
-  pState(a) { const p = this.sim.p; return { x: lerp(p.lx ?? p.x, p.x, a), y: lerp(p.ly ?? p.y, p.y, a), vx: p.vx - (p.rideV || 0), vy: p.vy, g: p.g, face: p.face, anim: p.anim, animT: p.animT, hum: p.humT > .35 ? 1 : 0, stepped: 0 }; }
+  pState(a) { const p = this.sim.p; return { x: lerp(p.lx ?? p.x, p.x, a), y: lerp(p.ly ?? p.y, p.y, a), vx: p.vx - (p.rideV || 0), vy: p.vy, g: p.g, face: p.face, anim: p.anim, animT: p.animT, hum: p.humT > .35 ? 1 : 0, stepped: 0, groove: this.groove || 0 }; }
   rebuild(rects) {
     const T = this.sim.terrain, r = this.r, set = new Set(); if (!rects) for (let y = 0; y < T.h; y += CH) for (let x = 0; x < T.w; x += CH) set.add(x + ',' + y); else for (const q of rects) { if (!q) return this.rebuild(null); for (let y = Math.floor((q[1] * 2 - 4) / CH); y <= Math.floor((q[3] * 2 + 4) / CH); y++) for (let x = Math.floor((q[0] * 2 - 4) / CH); x <= Math.floor((q[2] * 2 + 4) / CH); x++) if (x >= 0 && y >= 0 && x * CH < T.w && y * CH < T.h) set.add(x * CH + ',' + y * CH); }
     for (const k of set) { const old = this.chunks.get(k); if (old) { r.freeStatics(old.s); r.freeMesh(old.m); } const [x, y] = k.split(',').map(Number), g = chunkGeo(T, x, y); if (!g) { this.chunks.set(k, null); continue; } const m = r.mesh(g), s = r.statics(m, [{ m: M.id() }]); s.x0 = x * CELL; s.x1 = (x + CH) * CELL; s.y0 = y * CELL; s.y1 = (y + CH) * CELL; this.chunks.set(k, { m, s }); }
@@ -68,6 +69,8 @@ export class LevelView {
   }
   // Notes, bells and freed creatures leave colour that never dries. Each spreads like a drop on wet paper.
   paint(x, y, to) { this.blobs.push({ x, y, r: 0, to }); }
+  // how much of its colour a place has back, 0 to 1: only there does anything dance
+  alive(x, y) { if (!this.hushAmt || x < this.tide - 4) return 1; const { w, h, a } = this.pt, i = Math.floor(x / CELL), j = Math.floor(y / CELL); let v = i >= 0 && j >= 0 && i < w && j < h ? a[j * w + i] / 255 : 0; for (const c of this.cols) v = Math.max(v, clamp((c.r - Math.hypot(x - c.x, y - c.y)) / 4)); return v; }
   grow(dt) {
     if (!this.blobs.length) return; const { w, h, a } = this.pt;
     for (const b of this.blobs) {
@@ -81,7 +84,7 @@ export class LevelView {
   update(dt, alpha, sdt) {
     const s = this.sim, p = s.p; this.t += dt; const wdt = dt * (s.rewinding ? -1 : s.ts); this.wt = (this.wt || 0) + wdt * (this.world === 5 ? .12 : 1);
     if (s.terrain.dirty.length) { this.rebuild(s.terrain.dirty.splice(0)); }
-    const st = this.pState(alpha); if (p.stepped) { st.stepped = this.lastStep === s.t ? 0 : p.stepped; this.lastStep = s.t; } this.pim.update(dt, st);
+    this.groove = damp(this.groove || 0, pulse.k * this.alive(p.x, p.y), 3, dt); const st = this.pState(alpha); if (p.stepped) { st.stepped = this.lastStep === s.t ? 0 : p.stepped; this.lastStep = s.t; } this.pim.update(dt, st);
     this.ditto.update(dt, st.x - p.face * 1.1, st.y + 1.15 * p.g);
     this.shake = Math.max(0, this.shake - dt * 1.9); this.flash = Math.max(0, this.flash - dt * 1.4);
     for (const c of this.cols) c.r = Math.min(c.to, c.r + (c.v || 13) * dt * (1 - c.r / c.to * .6)); for (const q of this.shocks) { q.r += q.s * 1.6 * dt; q.k -= dt * 1.7; } this.shocks = this.shocks.filter(q => q.k > 0).slice(-4);
@@ -109,10 +112,10 @@ export class LevelView {
     for (const e of s.ents) {
       if (e.dead) continue; const [x, y] = P(e); if (!vis(x, (e.w || 0) + (e.r || 0) + 2)) continue; const sq = 1 - (e.sq || 0) * .4, wx = 1 + (e.sq || 0) * .3, fl = e.inv > 0 ? .9 : 0, ex = [0, -1, 0, fl], f = e.dir > 0 ? 1 : -1, stun = e.stun > 0;
       switch (e.type) {
-        case 'note': if (!e.got) { const b = Math.sin(t * 2.4 + e.x) * .08; D('note', at(x, y + b, .1, 0, t * 2 + e.x, .15)); r.part(x, y + b, .1, .42, 1.1, .75, .2, .3); if (Math.abs(x - p.x) < 9) r.light(x, y + b, .3, 2.4, [1, .75, .25], .3, .1); } break;
+        case 'note': if (!e.got) { const b = lerp(Math.sin(t * 2.4 + e.x) * .08, pulse.hop(e.x * .11) * .22 - .06, pulse.k), q = pulse.hit(e.x * .11, 9) * .22; D('note', at(x, y + b, .1, 0, t * 2 + e.x, .15 + pulse.lean(e.x * .11) * .12, 1 + q, 1 - q, 1 + q)); r.part(x, y + b, .1, .42, 1.1, .75, .2, .3); if (Math.abs(x - p.x) < 9) r.light(x, y + b, .3, 2.4, [1, .75, .25], .3, .1); } break;
         case 'mote': if (!e.got) { D('mote', at(x, y + Math.sin(t * 1.6) * .1, 0, t * .7, t * 1.1, 0)); r.part(x, y, .1, 1.1, .3, 1.1, .95, .5); r.light(x, y, .4, 6, [.3, 1, .85], 1.3, .25); } break;
-        case 'heart': if (!e.got) D('heart', at(x, y, 0, 0, 0, 0, 1 + Math.sin(t * 5) * .1)); break;
-        case 'check': { const k = this.anim(e, e.rung ? 1 : 0), sw = e.rung ? Math.sin(t * 5) * .5 * Math.exp(-(this.age(e, 'rung') || 0) * .7) : 0; D('post', at(x, y - .55, -.6)); D('smallBell', at(x, y + 1.52, -.15, 0, 0, sw), [1, 1, 1], [0, k > .5 ? -2 : 2, 1 - k, 0]); if (k > .05) { r.light(x, y + 1.2, .3, 8, [1, .74, .35], k * 1.5, .3); r.part(x, y + 1.1, .2, 1.3 * k, .7, .45, .15, .35); } break; }
+        case 'heart': if (!e.got) D('heart', at(x, y, 0, 0, 0, 0, 1 + lerp(Math.sin(t * 5) * .1, pulse.hit(0, 5) * .26, pulse.k))); break;
+        case 'check': { const k = this.anim(e, e.rung ? 1 : 0), sw = e.rung ? Math.sin(t * 5) * .5 * Math.exp(-(this.age(e, 'rung') || 0) * .7) + pulse.lean() * .14 : 0; D('post', at(x, y - .55, -.6)); D('smallBell', at(x, y + 1.52, -.15, 0, 0, sw), [1, 1, 1], [0, k > .5 ? -2 : 2, 1 - k, 0]); if (k > .05) { r.light(x, y + 1.2, .3, 8, [1, .74, .35], k * 1.5, .3); r.part(x, y + 1.1, .2, 1.3 * k, .7, .45, .15, .35); } break; }
         case 'goal': { const a = this.won ? this.wonT = (this.wonT || 0) + 1 / 60 : 0, sw = a ? Math.sin(a * 3.4) * .55 * Math.exp(-a * .22) : Math.sin(t * .6) * .02; D('arch', at(x, y - 1.6, -1.4)); D('greatBell', at(x, y + 3.35, -1.5, 0, 0, sw, .92), null, [0, this.won ? -3 : 3, this.won ? Math.max(0, .9 - a) : .9, 0]); r.light(x, y + 1.6, -.2, 12, [1, .75, .38], this.won ? 3.5 : .9, .5); break; }
         case 'shrine': D('shrine', at(x, y, -.7)); if (!e.got) { D('gift', at(x, y + .75 + Math.sin(t * 2) * .1, -.85, 0, t, 0, 1.3), K.map(v => v * 1.2)); r.part(x, y + .85, -.6, 1.3, K[0], K[1], K[2], .6); r.light(x, y + .9, .1, 9, K, 2.2, .3); } break;
         case 'spike': { const n = this.world === 5 ? 'iceSpike' : this.world === 3 || this.world === 4 ? 'spikeIron' : 'thorn', up = !(e.y > (s.level.path.find(q => q[0] >= e.x)?.[1] ?? 0) + 4); for (let i = 0; i + .5 <= e.w + .01; i++) D(n, at(x + i + .5, up ? y : y + e.h, -.4, up ? 0 : Math.PI, i * 1.7, 0, 1.05, e.h / .62, 1)); break; }
@@ -120,11 +123,11 @@ export class LevelView {
         case 'mover': D('slab', at(x, y, 0, 0, 0, 0, e.w, 1, 1)); r.light(x, y - .4, .6, 3.5, K, .4, .12); D('gearSmall', at(x, y - .42, .4, 0, 0, t * 1.6, .55)); break;
         case 'crumble': if (!e.off) { const j = e.fall ? Math.sin(t * 70) * .04 : 0; D('crumb', at(x + j, y - (e.fall || 0) * .12, 0, 0, 0, 0, e.w, 1, 1), [1.6, 1.3, 1]); } break;
         case 'echo': { const on = !e.off, a = on ? clamp(e.on * 2) : 0; D('outline', at(x, y, 0, 0, 0, 0, e.w, 1, 1), [1, 1, 1, .5 + Math.sin(t * 2 + e.x) * .25]); if (on) { D('echoM', at(x, y, 0, 0, 0, 0, e.w, 1, 1), null, [e.on < 1 ? (1 - e.on) * .7 : 0, 0, 0, 0]); r.light(x, y, .5, 6, [1, .78, .36], a * 1.5, .4); } break; }
-        case 'bounce': D('cap', at(x, y - .5, 0, 0, 0, 0, e.w / 2 * wx, .62 + sq * .38, wx)); break;
+        case 'bounce': { const q = pulse.hit(0, 5) * this.alive(x, y) * .12; D('cap', at(x, y - .5, 0, 0, 0, 0, e.w / 2 * wx * (1 + q * .4), .62 + sq * .38 - q, wx * (1 + q * .4))); break; }
         case 'hook': { const d = Math.hypot(x - p.x, y - p.y), near = s.has.has('grapple') && d < 8.5; D('hookRing', at(x, y, 0, 0, Math.sin(t * .8 + x) * .5, 0), near ? [1.4, 1.2, 1] : null); for (let i = 0; i < 8; i++) D('chain', at(x, y + .9 + i * .5, 0)); r.light(x, y, .4, 5, [1, .75, .35], near ? 1.4 : .5, .2); if (near) r.part(x, y, .1, .75 + Math.sin(t * 6) * .08, 1.6, 1.1, .4, .6, 0, 4); break; }
         case 'grind': D('grind', at(x, y, 0, 0, 0, -this.wt * (this.world === 5 ? 60 : 9), e.r / .95)); r.light(x, y, .5, 3.6, [1, .5, .2], .8, .25); if (Math.random() < .2) this.fx.sparks(x, y - e.r * .8, 1, [4, 2, .6], 3); break;
         case 'belt': for (let i = 0; i < e.w * 2; i++) D('roller', at(x + i * .5 + .25, y - .08, 0, 0, 0, -this.wt * e.v * 5)); break;
-        case 'bell': { const a = e.sw ? Math.sin(e.swT * 9) * .5 * Math.exp(-e.swT * 1.1) : Math.sin(t + x) * .03, on = s.ch[e.ch]; for (let i = 0; i < 9; i++) D('chain', at(x, y + .42 + i * .5, -.1)); D('smallBell', at(x, y + .32, -.1, 0, 0, a, 1.15), on ? [1.5, 1.3, 1] : null, [0, on ? -1 : 1, on ? 0 : .8, 0]); r.light(x, y, .5, 6, K, on ? 1.6 : .6, .25); break; }
+        case 'bell': { const a = e.sw ? Math.sin(e.swT * 9) * .5 * Math.exp(-e.swT * 1.1) : s.ch[e.ch] ? pulse.lean(x * .1) * .15 : Math.sin(t + x) * .03, on = s.ch[e.ch]; for (let i = 0; i < 9; i++) D('chain', at(x, y + .42 + i * .5, -.1)); D('smallBell', at(x, y + .32, -.1, 0, 0, a, 1.15), on ? [1.5, 1.3, 1] : null, [0, on ? -1 : 1, on ? 0 : .8, 0]); r.light(x, y, .5, 6, K, on ? 1.6 : .6, .25); break; }
         case 'plate': D('plateM', at(x, y - (e.on ? .1 : 0), 0, 0, 0, 0, e.w / 1.6, 1, 1), [1, 1, 1, e.on ? 3 : .5]); if (e.on) r.light(x, y + .3, .5, 5, [1, .8, .4], 1.5, .4); break;
         case 'door': { const k = e.k; if (k > .02) { const hz = e.w > e.h; if (hz) D('door', at(x + e.w * (1 - k), y, 0, 0, 0, 0, e.w * k, 1, 1)); else for (let i = 0; i < Math.ceil(e.h); i++) if (i >= e.h * (1 - k) - .5) D('door', at(x, y + i, 0, 0, 0, 0, 1, Math.min(1, e.h - i), 1)); } break; }
         case 'block': D('blockM', at(x, y, 0, 0, 0, 0, e.r * 2)); break;

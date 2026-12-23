@@ -45,6 +45,7 @@ the keyboard.
 
 - **Hum near a wall.** The ring you see is a real wave. It bounces, bends round corners, and lights what it touches.
 - **Listen to the caves.** The echo is measured from the cave you are standing in. Break a wall and it sounds different.
+- **Stand still for a moment.** Where the colour is back, everything moves to the beat, Pim included. Paper does not dance.
 - **Jump, and jump again.** Each jump plucks the next note of whatever chord the band is playing. So does almost everything else you do.
 - **Finish a level.** The way you moved becomes a melody. When the last bell is rung, all twenty are played back to you as one piece of music, and nobody else's will sound the same.
 - **Go back to a finished level** and walk its Echo: a new level grown from that melody.

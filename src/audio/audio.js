@@ -97,6 +97,9 @@ export class Audio {
   peal(w, notes, bpm) { if (!this.c) return; this.want = null; this.cut(.8); this.at(0); this.song = { ...SONGS[w], ...IN_FOUR[w], form: 'A', bpm, peal: notes, last: notes.length ? notes[notes.length - 1].s + 16 : 0 }; this.desk = new Desk(this, this.music, this.musicW); this.pos = 0; this.next = this.c.currentTime + .1; this.layer = 1; this.boss = 0; }
   // where the finale's music has got to, in seconds, so that the picture can follow the sound
   clock() { const s = this.song; return this.c?.state === 'running' && s?.peal ? this.pos * 15 / s.bpm - (this.next - this.c.currentTime) : undefined; }
+  // How many beats have been heard since this piece began, by the clock of the loudspeaker
+  beat() { const s = this.song, c = this.c; if (!s || c?.state !== 'running' || this.vol.music < .02) return null; const sp = 15 / s.bpm / (this.boss && !s.peal ? 1.14 : 1) / this.slow; return Math.max(0, (this.pos - (this.next - c.currentTime + (c.outputLatency || 0)) / sp) / 4); }
+  get bpm() { return this.song ? this.song.bpm * (this.boss && !this.song.peal ? 1.14 : 1) * this.slow : 90; }
   // the last note of the theme, played nowhere but at the end
   home() { if (!this.c) return; const t = this.c.currentTime + .01; this.bell(73.4, t, .8, 9); this.bell(146.8, t, .8, 9); this.bell(293.7, t + .02, .5, 8); [50, 57, 62, 66, 69].forEach((m, i) => { this.note('warm', m, t + i * .03, 7, .15, { a: .3 }); this.note('strings', m + 12, t + .2 + i * .05, 6.4, .07, { a: 1.6, rel: 2 }); }); [62, 69, 74, 78].forEach((m, i) => this.note('choir', m, t + .5 + i * .1, 6, .08, { a: 1.6, rel: 2 })); [74, 78, 81, 86, 90].forEach((m, i) => this.note('hand', m, t + .5 + i * .26, 1, .12)); this.hit('crash', t, .1); }
   // Plays a finished journey back as a melody: notes = [[beat, degree], ...]. With `band` it is given chords of its own.

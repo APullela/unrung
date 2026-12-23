@@ -49,11 +49,18 @@ vec3 fogged(vec3 c,vec3 wp){ vec3 v=wp-uCam; float d=length(v); vec3 dir=v/d; fl
 export const surfVS = depth => HEAD + `
 layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC; layout(location=3) in vec4 aM;
 layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; layout(location=6) in vec4 iC; layout(location=7) in vec4 iT; layout(location=8) in vec4 iE;
-uniform mat4 uVP; uniform float uTime; uniform vec4 uPush; uniform float uWind;
+uniform mat4 uVP; uniform float uTime; uniform vec4 uPush; uniform float uWind; uniform sampler2D uPaint,uWave; uniform vec2 uPtS,uBeat; uniform vec4 uGIR,uCols[10]; uniform int uNC; uniform float uHush,uTide;
 out vec3 vW,vN,vL; out vec4 vC,vM,vT,vE;
+// How much of its colour a place has back. What is still paper stands still.
+float alive(vec2 q){ float c=1.-uHush; for(int i=0;i<uNC;i++) c=max(c,smoothstep(uCols[i].z,uCols[i].z-4.,length(q-uCols[i].xy))); if(uTide>-900.) c=max(c,smoothstep(uTide,uTide-6.,q.x)); vec2 u=q/uPtS; if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.) c=max(c,textureLod(uPaint,u,0.).r); return c; }
 void main(){
  vec4 p=vec4(aP,1.); vec3 w=vec3(dot(iA,p),dot(iB,p),dot(iC,p)); vec3 n=aN.xyz; vec3 nw=vec3(dot(iA.xyz,n),dot(iB.xyz,n),dot(iC.xyz,n));
- float sw=aM.z; if(sw>0.){ vec3 o=vec3(iA.w,iB.w,iC.w); float ph=o.x*.35+o.z*.6; float g=sin(uTime*1.3+ph)+.5*sin(uTime*2.9+ph*2.1+aP.y)+.35*sin(uTime*7.+w.x*3.+w.y*2.); w.x+=g*sw*uWind*.22; w.z+=cos(uTime*1.1+ph)*sw*uWind*.1; 
+ float sw=aM.z; if(sw>0.){ vec3 o=vec3(iA.w,iB.w,iC.w); float ph=o.x*.35+o.z*.6; float g=sin(uTime*1.3+ph)+.5*sin(uTime*2.9+ph*2.1+aP.y)+.35*sin(uTime*7.+w.x*3.+w.y*2.); float al=alive(o.xy),air=.1+.9*al; w.x+=g*sw*uWind*.22*air*(1.-uBeat.y*al*.45); w.z+=cos(uTime*1.1+ph)*sw*uWind*.1*air;
+  // on the beat it leans from one side to the other and dips
+  float bt=uBeat.x-fract(o.x*.11+o.z*.07)*.14,bn=floor(bt),bf=bt-bn; w.x+=(mod(bn,2.)*2.-1.)*(1.-2.*exp(-7.*bf)*cos(10.*bf))*uBeat.y*al*sw*.15; w.y-=exp(-5.*bf)*uBeat.y*al*sw*.07;
+  // a hum goes through the grass as it goes through the air
+  vec2 gu=(w.xy-uGIR.xy)/uGIR.zw; if(gu.x>0.&&gu.x<1.&&gu.y>0.&&gu.y<1.) w.x+=clamp(textureLod(uWave,gu,0.).r,-.8,.8)*sw*.55*exp(-w.z*w.z*.05);
+
   vec2 d=w.xy-uPush.xy; float k=exp(-dot(d,d)*1.1)*sw*exp(-w.z*w.z*.3); w.x+=sign(d.x+.001)*k*uPush.w; w.y-=k*.25; }
  vW=w; vN=nw; vL=aP; vC=aC; vM=aM; vT=iT; vE=iE; gl_Position=uVP*vec4(w,1.);
 }`;

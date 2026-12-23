@@ -1,4 +1,5 @@
 // Procedurally animated characters: poses are targets, joints are springs, and cloth is simulated.
+import { pulse } from '../core/pulse.js';
 import { M, damp, lerp, clamp, TAU, angDiff } from '../core/math.js';
 import { mesh } from './models.js';
 const J = { hip: 0, lean: 0, twist: 0, lL: 0, lR: 0, kL: 0, kR: 0, aL: 0, aR: 0, sL: .25, sR: .25, head: 0, nod: 0, sq: 0, bob: 0, spin: 0 };
@@ -30,6 +31,7 @@ export class PimRig {
       case 'arms': T.aL = 2.75; T.aR = 2.75; T.sL = T.sR = .7; T.nod = -.5; T.lean = -.08; k = 7; break;
       case 'ringing': T.aL = 1.1; T.aR = 1.1; T.sL = T.sR = 1.2; T.nod = -.6 + Math.sin(t * 7) * .06; T.lean = Math.sin(t * 7) * .14; T.bob = .12; k = 8; break;
       default: T.bob = Math.sin(t * 2.1) * .012; T.sL = .22 + Math.sin(t * 2.1) * .03; T.sR = T.sL; T.nod = Math.sin(t * .7) * .06; T.head = Math.sin(t * .43) > .8 ? .8 : 0; k = 12;
+        if (s.groove > .02) { const G = s.groove, h = pulse.hit(0, 4.5) * G, l = pulse.lean() * G; T.nod += h * .24 - .05 * G; T.bob -= h * .035; T.lean += l * .07; T.twist = l * .16; T.sL += h * .12; T.sR += h * .12; T.kL = T.kR = h * .16; k = 26; } // it is hard to stand still
     }
     if (s.hum > 0) { T.aL = 1.5; T.aR = 1.5; T.sL = T.sR = 1; T.nod = -.3; k = 40; }
     for (const q in T) j[q] = q === 'spin' ? T.spin : damp(j[q], T[q], k, dt);
@@ -61,7 +63,7 @@ export class PimRig {
 export class DittoRig {
   constructor() { this.x = 0; this.y = 0; this.vx = 0; this.vy = 0; this.t = 0; this.init = false; this.talk = 0; }
   update(dt, tx, ty) { this.t += dt; const t = this.t; tx += Math.sin(t * 1.3) * .35; ty += Math.sin(t * 2.1) * .22; if (!this.init || Math.hypot(tx - this.x, ty - this.y) > 14) { this.x = tx; this.y = ty; this.init = true; } this.vx += ((tx - this.x) * 26 - this.vx * 6.5) * dt; this.vy += ((ty - this.y) * 26 - this.vy * 6.5) * dt; this.x += this.vx * dt; this.y += this.vy * dt; this.talk = Math.max(0, this.talk - dt * 2); }
-  draw(r, z = .5, k = 1) { const t = this.t, s = k * (1 + this.talk * .5 + Math.sin(t * 9) * .04), e = 1 + this.talk * 2; r.draw(mesh(r, 'dittoCore'), M.trs(this.x, this.y, z, 0, 0, 0, s), [e, e, e, e]); for (const [sd, a] of [[-1, .5], [1, .5], [-1, 1.9], [1, 1.9]]) r.draw(mesh(r, 'dittoWing'), M.trs(this.x + sd * .05, this.y, z, 0, sd * (.35 + Math.sin(t * 34) * .7), -sd * a, s * (a > 1 ? .7 : 1.1)), [1, 1, 1, e]); r.part(this.x, this.y, z + .05, .5 * s, 1.1, .75, .3, .55); r.light(this.x, this.y, z, 6, [1, .74, .34], .8 + this.talk * 1.4, .16); }
+  draw(r, z = .5, k = 1) { const t = this.t, s = k * (1 + this.talk * .5 + Math.sin(t * 9) * .04 + pulse.hit(0, 5) * .28), e = 1 + this.talk * 2; r.draw(mesh(r, 'dittoCore'), M.trs(this.x, this.y, z, 0, 0, 0, s), [e, e, e, e]); for (const [sd, a] of [[-1, .5], [1, .5], [-1, 1.9], [1, 1.9]]) r.draw(mesh(r, 'dittoWing'), M.trs(this.x + sd * .05, this.y, z, 0, sd * (.35 + Math.sin(t * 34) * .7), -sd * a, s * (a > 1 ? .7 : 1.1)), [1, 1, 1, e]); r.part(this.x, this.y, z + .05, .5 * s, 1.1, .75, .3, .55); r.light(this.x, this.y, z, 6, [1, .74, .34], .8 + this.talk * 1.4, .16); }
 }
 export class SordineRig {
   constructor() { this.t = 0; this.lean = 0; this.arms = [0, 0]; this.nod = 0; this.yaw = 0; this.spread = 0; }
